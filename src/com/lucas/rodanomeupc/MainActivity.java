@@ -2,6 +2,8 @@ package com.lucas.rodanomeupc;
 
 import android.app.Activity;
 import android.content.Intent;
+import android.content.pm.PackageInfo;
+import android.content.pm.PackageManager;
 import android.graphics.Color;
 import android.net.Uri;
 import android.os.Build;
@@ -52,7 +54,9 @@ import java.util.concurrent.Executors;
  * endpoint é fixo aqui.
  */
 public class MainActivity extends Activity {
-    private static final String CURRENT_VERSION = "2.0";
+    // A versão atual NUNCA é hardcoded aqui: vem do versionName real do APK
+    // instalado (PackageManager). Constante manual dessincronizou na v2.0.1
+    // e o aviso de atualização entrou em loop no aparelho do Lucas.
     private static final String LATEST_RELEASE_API =
             "https://api.github.com/repos/lucasluankm/roda-no-meu-pc/releases/latest";
     private static final String RELEASE_DOWNLOAD_PREFIX =
@@ -236,7 +240,9 @@ public class MainActivity extends Activity {
             }
             JSONObject release = new JSONObject(readAll(conn.getInputStream()));
             String tag = release.optString("tag_name", "");
-            if (tag.isEmpty() || VersionCompare.compare(tag, CURRENT_VERSION) <= 0) {
+            String currentVersion = currentVersion();
+            if (tag.isEmpty() || currentVersion == null
+                    || VersionCompare.compare(tag, currentVersion) <= 0) {
                 deliverUpdate(statusJson("latest"));
                 return;
             }
@@ -394,12 +400,29 @@ public class MainActivity extends Activity {
     }
 
     /* ================= utilidades ================= */
+    /** versionName real do APK instalado; null se não der para ler. */
+    private String currentVersion() {
+        try {
+            PackageInfo info = getPackageManager()
+                    .getPackageInfo(getPackageName(), 0);
+            String name = info.versionName;
+            return (name == null || name.trim().isEmpty()) ? null : name.trim();
+        } catch (PackageManager.NameNotFoundException e) {
+            return null;
+        }
+    }
+
+    private String currentVersionForUserAgent() {
+        String version = currentVersion();
+        return version == null ? "desconhecida" : version;
+    }
+
     private HttpURLConnection openConnection(URL url) throws Exception {
         HttpURLConnection conn = (HttpURLConnection) url.openConnection();
         conn.setConnectTimeout(15000);
         conn.setReadTimeout(30000);
         conn.setRequestProperty("User-Agent",
-                "Mozilla/5.0 (Linux; Android) RodaNoMeuPC/" + CURRENT_VERSION);
+                "Mozilla/5.0 (Linux; Android) RodaNoMeuPC/" + currentVersionForUserAgent());
         return conn;
     }
 
