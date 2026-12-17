@@ -32,7 +32,7 @@ echo "== aapt2 link (manifesto + assets) =="
   --manifest AndroidManifest.xml \
   -A assets \
   --min-sdk-version 24 --target-sdk-version 34 \
-  --version-code 4 --version-name 2.0 \
+  --version-code 5 --version-name 2.0.1 \
   -o build/unsigned.apk \
   build/compiled/res.zip
 
