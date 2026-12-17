@@ -468,14 +468,14 @@
 
   <!-- ============ ATUALIZAÇÕES ============ -->
   <section class="tab-page" id="tab-updates" aria-label="Atualizações">
-    <p class="hud-label">VERSÃO ATUAL // v2.0.1</p>
+    <p class="hud-label">VERSÃO ATUAL // v2.0.2</p>
     <h1 class="title">Atualiza<span class="accent">ções</span></h1>
     <div class="hud-panel panel-pad mt-6 notes" id="updateNotes"></div>
     <div class="update-box" id="updateBox"></div>
   </section>
 
   <footer>
-    <p>Roda no meu PC? v2.0.1 // catálogo congelado em 17/12/2026.
+    <p>Roda no meu PC? v2.0.2 // catálogo congelado em 17/12/2026.
       Histórico e PC salvos só neste aparelho. FPS é faixa estimada/calibrada — não é medição no seu PC.</p>
   </footer>
 </main>
@@ -1270,12 +1270,12 @@ function formatPrice(finalCents, currency){
 
 
 /* ============================================================
-   Roda no meu PC? v2.0.1 — paridade com a versão Muse congelada.
+   Roda no meu PC? v2.0.2 — paridade com a versão Muse congelada.
    Catálogo calibrado (catalog.js, 105 jogos) + busca Steam.
    Specs padrão NEUTRAS para quem instala; quem já tem rodaSpecs
    salvo (instalação por cima) mantém o PC dele.
    ============================================================ */
-var APP_VERSION = '2.0.1';
+var APP_VERSION = '2.0.2'; // manter igual ao versionName (checklist no build.sh)
 function coverFallback(img){
   var d=document.createElement('div');
   d.className='cover-fallback';
@@ -2470,6 +2470,11 @@ function updateListResults(kind){
 var updateState = { status:'idle', tag:null, url:null, percent:null };
 function renderUpdateNotes(){
   $('updateNotes').innerHTML =
+    '<h3>v2.0.2 — 17/12/2026</h3>' +
+    '<ul>' +
+    '<li>Corrige o aviso de atualização repetido: o app agora lê a versão ' +
+      'instalada de verdade, então depois de atualizar o aviso some.</li>' +
+    '</ul>' +
     '<h3>v2.0.1 — 17/12/2026</h3>' +
     '<ul>' +
     '<li>Capas corrigidas de 7 jogos que estavam sem foto (Resident Evil Requiem, ' +
