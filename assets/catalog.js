@@ -657,7 +657,7 @@ var CATALOG = [
   "sourceName": "GameGPU — Black Ops 6 (beta) test GPU/CPU",
   "sourceUrl": "https://en.gamegpu.com/test-gpu/action-fps-tps/call-of-duty-black-ops-6-beta-test-gpu-cpu",
   "heavy": true,
-  "coverUrl": "https://cdn.akamai.steamstatic.com/steam/apps/4384550/header.jpg",
+  "coverUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/4384550/836828b783fc1208664d6c3f9fe88e9abf060813/header.jpg",
   "anchors": {
    "gtx1060": {
     "fps1080MediumLow": 36,
@@ -1430,7 +1430,7 @@ var CATALOG = [
   "sourceName": "PlayStation — Death Stranding 2 no PC (requisitos)",
   "sourceUrl": "https://www.playstation.com/pt-br/support/games/death-stranding-2-pc-support/",
   "heavy": true,
-  "coverUrl": "https://cdn.akamai.steamstatic.com/steam/apps/3280350/header.jpg",
+  "coverUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/3280350/6270c77b0729e2df0a17d660286eeddfd9169386/header.jpg",
   "anchors": {
    "gtx1060": {
     "fps1080MediumLow": 10,
@@ -2131,7 +2131,7 @@ var CATALOG = [
   "sourceName": "Requisitos oficiais da Steam",
   "sourceUrl": null,
   "heavy": false,
-  "coverUrl": "https://cdn.akamai.steamstatic.com/steam/apps/3405690/header.jpg",
+  "coverUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/3405690/2d96aa1b06e453cd62dae9029d412f19e61932c3/header.jpg",
   "anchors": {
    "gtx1060": {
     "fps1080MediumLow": 32,
@@ -2343,7 +2343,7 @@ var CATALOG = [
   "sourceName": "Requisitos oficiais da Steam",
   "sourceUrl": null,
   "heavy": false,
-  "coverUrl": "https://cdn.akamai.steamstatic.com/steam/apps/3059520/header.jpg",
+  "coverUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/3059520/76dc8ac45f1bd6dec26e04434ca1c8814e7bb330/header.jpg",
   "anchors": {
    "gtx1060": {
     "fps1080MediumLow": 22,
@@ -5218,7 +5218,7 @@ var CATALOG = [
   "sourceName": "XDA Developers — demo de Pragmata em 3 GPUs (nativo)",
   "sourceUrl": "https://www.xda-developers.com/pragmata-demo-pc-optimization-benchmarks-1080p-1440p-4k/",
   "heavy": true,
-  "coverUrl": "https://cdn.akamai.steamstatic.com/steam/apps/3357650/header.jpg",
+  "coverUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/3357650/e32e168b25ed68a0cf6264c220c07e96c2abfb56/header.jpg",
   "anchors": {
    "gtx1060": {
     "fps1080MediumLow": 18,
@@ -5779,7 +5779,7 @@ var CATALOG = [
   "sourceName": "GamingBench — Resident Evil Requiem em 6 GPUs (RTX 3070)",
   "sourceUrl": "https://gamingbench.net/resident-evil-requiem-pc-benchmarks-testing-6-gpus/",
   "heavy": true,
-  "coverUrl": "https://cdn.akamai.steamstatic.com/steam/apps/3764200/header.jpg",
+  "coverUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/3764200/ce5437442768e38eb575f205ab9397d0264017b0/header.jpg",
   "anchors": {
    "gtx1060": {
     "fps1080MediumLow": 10,
@@ -6694,7 +6694,7 @@ var CATALOG = [
   "sourceName": "PC Games Hardware via PC Guide — Oblivion Remastered",
   "sourceUrl": "https://www.pcguide.com/news/intels-best-gpu-fails-to-impress-in-the-new-oblivion-remaster-benchmarks-reveal/",
   "heavy": true,
-  "coverUrl": "https://cdn.akamai.steamstatic.com/steam/apps/2623190/header.jpg",
+  "coverUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2623190/a7cee9165bb1bfc092c390c5cff215ce0e381dfc/header.jpg",
   "anchors": {
    "gtx1060": {
     "fps1080MediumLow": 16,

@@ -193,6 +193,7 @@
   /* --- laudo --- */
   .report{display:none;scroll-margin-top:76px}
   .cover-wrap{position:relative}
+  .cover-fallback{width:100%;aspect-ratio:460/215;display:flex;align-items:center;justify-content:center;text-align:center;padding:16px;background:repeating-linear-gradient(45deg,var(--surface-2) 0 14px,transparent 14px 28px);color:var(--accent);font-family:Orbitron,sans-serif;font-size:15px;letter-spacing:.08em;text-transform:uppercase}
   .cover-wrap img{width:100%;aspect-ratio:460/215;object-fit:cover;background:var(--surface-2)}
   .cover-nocover{width:100%;aspect-ratio:460/215;display:flex;align-items:center;justify-content:center;
     background:var(--surface-2);font-family:var(--font-mono);color:var(--dim)}
@@ -467,14 +468,14 @@
 
   <!-- ============ ATUALIZAÇÕES ============ -->
   <section class="tab-page" id="tab-updates" aria-label="Atualizações">
-    <p class="hud-label">VERSÃO ATUAL // v2.0</p>
+    <p class="hud-label">VERSÃO ATUAL // v2.0.1</p>
     <h1 class="title">Atualiza<span class="accent">ções</span></h1>
     <div class="hud-panel panel-pad mt-6 notes" id="updateNotes"></div>
     <div class="update-box" id="updateBox"></div>
   </section>
 
   <footer>
-    <p>Roda no meu PC? v2.0 // catálogo congelado em 17/12/2026.
+    <p>Roda no meu PC? v2.0.1 // catálogo congelado em 17/12/2026.
       Histórico e PC salvos só neste aparelho. FPS é faixa estimada/calibrada — não é medição no seu PC.</p>
   </footer>
 </main>
@@ -1269,12 +1270,19 @@ function formatPrice(finalCents, currency){
 
 
 /* ============================================================
-   Roda no meu PC? v2.0 — paridade com a versão Muse congelada.
+   Roda no meu PC? v2.0.1 — paridade com a versão Muse congelada.
    Catálogo calibrado (catalog.js, 105 jogos) + busca Steam.
    Specs padrão NEUTRAS para quem instala; quem já tem rodaSpecs
    salvo (instalação por cima) mantém o PC dele.
    ============================================================ */
-var APP_VERSION = '2.0';
+var APP_VERSION = '2.0.1';
+function coverFallback(img){
+  var d=document.createElement('div');
+  d.className='cover-fallback';
+  d.textContent=img.getAttribute('data-name')||'Sem capa';
+  img.parentNode.replaceChild(d,img);
+}
+
 var DEFAULT_PC = { gpu:'GTX 1660 Super', vramGb:6, cpu:'i5-12400F', ramGb:16, controller:'Teclado e mouse' };
 
 var pc = normalizePc(loadJSON('rodaSpecs', null));
@@ -1747,7 +1755,7 @@ function renderReport(ctxName){
   html += '<section aria-label="Laudo de ' + esc(a.name) + '" class="mt-4">';
   html += '<div class="hud-panel" style="overflow:hidden"><div class="cover-wrap">' +
     (a.coverUrl
-      ? '<img src="' + esc(a.coverUrl) + '" alt="Capa de ' + esc(a.name) + '" loading="lazy">'
+      ? '<img src="' + esc(a.coverUrl) + '" alt="Capa de ' + esc(a.name) + '" loading="lazy" data-name="' + esc(a.name) + '" onerror="coverFallback(this)">'
       : '<div class="cover-nocover">SEM CAPA NA STEAM</div>') +
     '<div class="cover-fade"></div>' +
     (ctx.simulation ? '<span class="sim-tag">SIMULAÇÃO</span>' : '') +
@@ -2038,7 +2046,7 @@ function mountSearch(boxId, ctxName, label){
   function rowHtml(appid, name, cover, meta){
     return '<li><button type="button" class="sug-row" data-appid="' + appid +
       '" data-name="' + esc(name) + '" aria-label="Analisar ' + esc(name) + '">' +
-      (cover ? '<img src="' + esc(cover) + '" alt="" loading="lazy">'
+      (cover ? '<img src="' + esc(cover) + '" alt="" loading="lazy" data-name="' + esc(name) + '" onerror="coverFallback(this)">'
              : '<span class="sug-nocover">SEM CAPA</span>') +
       '<span class="sug-main"><span class="sug-name">' + esc(name) + '</span>' +
       '<span class="sug-meta">' + esc(meta) + '</span></span>' +
@@ -2120,7 +2128,7 @@ function renderHistory(){
         '" aria-label="Reabrir laudo de ' + esc(v.name) + '">' +
       '<span class="hist-cover">' +
         (v.coverUrl
-          ? '<img src="' + esc(v.coverUrl) + '" alt="Capa de ' + esc(v.name) + '" loading="lazy">'
+          ? '<img src="' + esc(v.coverUrl) + '" alt="Capa de ' + esc(v.name) + '" loading="lazy" data-name="' + esc(v.name) + '" onerror="coverFallback(this)">'
           : '<span class="hist-nocover">SEM CAPA</span>') +
         '<span class="hist-verdict" style="color:' + color + ';border-color:' + color + '">' +
           esc(v.verdict) + '</span>' +
@@ -2393,7 +2401,7 @@ function cardHtml(kind, it, complete){
   var html = '<button type="button" class="hud-panel game-card" data-game="' + g.appid +
     '" aria-label="Abrir laudo de ' + esc(g.name) + '">' +
     '<span class="gc-cover"><img src="' + esc(g.coverUrl) + '" alt="Capa de ' +
-      esc(g.name) + '" loading="lazy">' +
+      esc(g.name) + '" loading="lazy" data-name="' + esc(g.name) + '" onerror="coverFallback(this)">' +
     '<span class="gc-verdict" style="color:' + color + ';border-color:' + color + '">' +
       esc(s.mediumVerdict) + '</span>' +
     '<span class="gc-score">' + Math.round(s.score) + '/100</span></span>' +
@@ -2462,6 +2470,12 @@ function updateListResults(kind){
 var updateState = { status:'idle', tag:null, url:null, percent:null };
 function renderUpdateNotes(){
   $('updateNotes').innerHTML =
+    '<h3>v2.0.1 — 17/12/2026</h3>' +
+    '<ul>' +
+    '<li>Capas corrigidas de 7 jogos que estavam sem foto (Resident Evil Requiem, ' +
+      'PRAGMATA, Death Stranding 2, Black Ops 6, EA Sports FC 26, F1 25 e ' +
+      'Oblivion Remastered) e placeholder elegante se alguma capa falhar.</li>' +
+    '</ul>' +
     '<h3>v2.0 — 17/12/2026</h3>' +
     '<ul>' +
     '<li>Catálogo congelado com <strong>105 jogos</strong> calibrados (âncoras GTX 1060 3GB, ' +
