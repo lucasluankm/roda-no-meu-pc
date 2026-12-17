@@ -1,0 +1,2654 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Roda no meu PC?</title>
+<style>
+  @font-face{font-family:'Orbitron';src:url('fonts/Orbitron.woff2') format('woff2');font-weight:500 900;font-display:swap}
+  @font-face{font-family:'Rajdhani';src:url('fonts/Rajdhani-500.woff2') format('woff2');font-weight:500;font-display:swap}
+  @font-face{font-family:'Rajdhani';src:url('fonts/Rajdhani-600.woff2') format('woff2');font-weight:600;font-display:swap}
+  @font-face{font-family:'Rajdhani';src:url('fonts/Rajdhani-700.woff2') format('woff2');font-weight:700;font-display:swap}
+  @font-face{font-family:'JetBrains Mono';src:url('fonts/JetBrainsMono.woff2') format('woff2');font-weight:400 700;font-display:swap}
+  :root{
+    color-scheme:dark;
+    --bg:#050a12; --surface:#0a1420; --surface-2:#0e1c2e;
+    --text:#e2f3ff; --dim:#7d9bb5; --border:#1c3a52;
+    --accent:#22d3ee; --on-accent:#03202b;
+    --good:#34d399; --warn:#fbbf24; --bad:#f87171;
+    --font-display:"Orbitron","Rajdhani",sans-serif;
+    --font-body:"Rajdhani",system-ui,sans-serif;
+    --font-mono:"JetBrains Mono",ui-monospace,monospace;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0}
+  body{
+    background:
+      radial-gradient(1100px 500px at 50% -10%, rgba(34,211,238,.13), transparent 60%),
+      linear-gradient(rgba(34,211,238,.035) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(34,211,238,.035) 1px, transparent 1px),
+      var(--bg);
+    background-size:auto,44px 44px,44px 44px,auto;
+    color:var(--text);font-family:var(--font-body);min-height:100vh;
+  }
+  main{margin:0 auto;width:100%;max-width:1024px;padding:16px 14px 64px}
+  @media (min-width:640px){ main{padding-left:24px;padding-right:24px} }
+  button{font:inherit;cursor:pointer;background:none;border:none;color:inherit;padding:0}
+  button:disabled{opacity:.5;cursor:default}
+  button,select,input{min-height:36px}
+  img{display:block}
+  h1,h2,h3,p,ul,dl,dd{margin:0}
+  ul{list-style:none;padding:0}
+  a{color:var(--accent)}
+  .hud-panel{
+    position:relative;
+    background:linear-gradient(160deg, rgba(14,28,46,.92), rgba(8,18,30,.94));
+    border:1px solid var(--border);
+    clip-path:polygon(14px 0,100% 0,100% calc(100% - 14px),calc(100% - 14px) 100%,0 100%,0 14px);
+  }
+  .hud-panel::before{
+    content:"";position:absolute;inset:0;pointer-events:none;z-index:1;
+    background:repeating-linear-gradient(0deg, rgba(255,255,255,.016) 0 1px, transparent 1px 4px);
+  }
+  .hud-panel > *{position:relative;z-index:2}
+  .hud-label{
+    font-family:var(--font-mono);font-size:11px;letter-spacing:.14em;
+    text-transform:uppercase;color:var(--accent);
+  }
+  .hud-input,.hud-select{
+    background:rgba(3,12,20,.85);border:1px solid var(--border);
+    color:var(--text);outline:none;font-family:inherit;border-radius:0;
+  }
+  .hud-input:focus,.hud-select:focus{
+    border-color:var(--accent);
+    box-shadow:0 0 0 1px var(--accent),0 0 18px rgba(34,211,238,.25);
+  }
+  .hud-select option,.hud-select optgroup{background:#0a1420;color:var(--text)}
+  .verdict-stamp{
+    font-family:var(--font-display);font-weight:900;letter-spacing:.06em;
+    border:3px solid currentColor;padding:6px 12px;transform:rotate(-4deg);
+    text-shadow:0 0 14px currentColor;white-space:nowrap;
+    box-shadow:0 0 22px -4px currentColor, inset 0 0 18px -8px currentColor;
+    background:rgba(3,10,18,.55);
+    clip-path:polygon(10px 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%,0 10px);
+  }
+  .seg-bar{display:flex;gap:2px}
+  .seg-bar > span{height:12px;flex:1;background:rgba(125,155,181,.18);transform:skewX(-14deg)}
+  .seg-bar > span.on-good{background:var(--good);box-shadow:0 0 8px rgba(52,211,153,.55)}
+  .seg-bar > span.on-ok{background:var(--accent);box-shadow:0 0 8px rgba(34,211,238,.55)}
+  .seg-bar > span.on-warn{background:var(--warn);box-shadow:0 0 8px rgba(251,191,36,.55)}
+  .seg-bar > span.on-bad{background:var(--bad);box-shadow:0 0 8px rgba(248,113,113,.55)}
+  @keyframes scan-sweep{0%{top:-8%;opacity:0}12%{opacity:1}88%{opacity:1}100%{top:104%;opacity:0}}
+  .scan-line{
+    position:absolute;left:0;right:0;height:56px;z-index:3;
+    background:linear-gradient(180deg,transparent,rgba(34,211,238,.28),rgba(34,211,238,.85));
+    border-bottom:2px solid var(--accent);
+    animation:scan-sweep 1.15s ease-in-out infinite;pointer-events:none;
+  }
+  @keyframes blink-dot{0%,100%{opacity:1}50%{opacity:.25}}
+  .blink{animation:blink-dot 1.1s steps(1) infinite}
+  @keyframes stamp-in{
+    0%{transform:rotate(-4deg) scale(2.4);opacity:0}
+    60%{transform:rotate(-4deg) scale(.94);opacity:1}
+    100%{transform:rotate(-4deg) scale(1);opacity:1}
+  }
+  .stamp-in{animation:stamp-in .45s cubic-bezier(.2,1.4,.4,1) both}
+  @media (prefers-reduced-motion:reduce){.scan-line,.blink,.stamp-in{animation:none}}
+
+  /* --- navbar: uma linha só, ícone + rótulo, sem quebrar palavra --- */
+  .navbar{
+    position:sticky;top:0;z-index:50;
+    background:rgba(5,10,18,.94);border-bottom:1px solid var(--border);
+    backdrop-filter:blur(6px);
+  }
+  .navbar-inner{
+    margin:0 auto;max-width:1024px;display:flex;flex-wrap:nowrap;
+  }
+  .nav-btn{
+    flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;
+    justify-content:center;gap:2px;padding:8px 2px 7px;position:relative;
+    color:var(--dim);border-bottom:3px solid transparent;
+  }
+  .nav-btn svg{width:20px;height:20px;flex:0 0 auto}
+  .nav-btn .nav-label{
+    font-family:var(--font-body);font-weight:700;font-size:13px;line-height:1.1;
+    white-space:nowrap;letter-spacing:.01em;
+  }
+  @media (max-width:380px){ .nav-btn .nav-label{font-size:11.5px} }
+  .nav-btn.active{color:var(--accent);border-bottom-color:var(--accent);
+    background:linear-gradient(180deg,transparent,rgba(34,211,238,.10))}
+  .nav-dot{position:absolute;top:6px;right:calc(50% - 18px);width:9px;height:9px;
+    border-radius:9999px;background:var(--warn);display:none;
+    box-shadow:0 0 8px var(--warn)}
+  .tab-page{display:none}
+  .tab-page.active{display:block}
+  .update-banner{
+    display:none;margin-top:14px;border:1px solid var(--warn);
+    background:rgba(251,191,36,.08);padding:12px 16px;
+  }
+  .update-banner p{font-weight:600}
+  .update-banner .row{margin-top:8px;display:flex;flex-wrap:wrap;gap:8px}
+
+  .online-dot{display:inline-block;width:8px;height:8px;border-radius:9999px;
+    background:var(--good);margin-right:8px;vertical-align:middle}
+  h1.title{margin-top:8px;font-family:var(--font-display);font-size:30px;font-weight:900;
+    text-transform:uppercase;line-height:1;letter-spacing:.025em}
+  h1.title .accent{color:var(--accent)}
+  @media (min-width:640px){ h1.title{font-size:44px} }
+  .subtitle{margin-top:8px;max-width:620px;font-size:18px;color:var(--dim);line-height:1.35}
+  .search-box{position:relative;margin-top:18px}
+  .search-input{margin-top:4px;width:100%;padding:12px 16px;font-size:20px;font-weight:600;
+    clip-path:polygon(12px 0,100% 0,100% calc(100% - 12px),calc(100% - 12px) 100%,0 100%,0 12px)}
+  .search-input::placeholder{color:var(--dim)}
+  .suggestions{position:absolute;left:0;right:0;top:100%;z-index:30;margin-top:8px;
+    max-height:70vh;overflow-y:auto;padding:8px;display:none}
+  .sug-msg{padding:12px;font-family:var(--font-mono);font-size:14px;color:var(--accent)}
+  .sug-msg.err{color:var(--bad);font-family:var(--font-body);font-size:16px}
+  .sug-msg.dim{color:var(--dim);font-family:var(--font-body);font-size:16px}
+  .sug-row{display:flex;width:100%;align-items:center;gap:12px;padding:8px;text-align:left}
+  .sug-row:active{background:rgba(34,211,238,.08)}
+  .sug-row img{height:44px;width:96px;flex:0 0 auto;object-fit:cover;background:var(--surface-2)}
+  .sug-nocover{height:44px;width:96px;flex:0 0 auto;display:flex;align-items:center;justify-content:center;
+    background:var(--surface-2);font-family:var(--font-mono);font-size:12px;color:var(--dim)}
+  .sug-main{min-width:0;flex:1}
+  .sug-name{display:block;font-size:18px;font-weight:700;line-height:1.25;overflow-wrap:break-word}
+  .sug-meta{display:block;font-family:var(--font-mono);font-size:12px;color:var(--dim)}
+  .sug-arrow{font-family:var(--font-mono);color:var(--accent)}
+  .sug-close{margin-top:4px;width:100%;padding:8px 12px;text-align:left;
+    font-family:var(--font-mono);font-size:12px;text-transform:uppercase;letter-spacing:.1em;color:var(--dim)}
+  .error-banner{margin-top:12px;border:1px solid var(--bad);background:rgba(248,113,113,.08);
+    padding:8px 16px;font-weight:600;color:var(--bad);display:none}
+
+  .panel-pad{padding:16px}
+  @media (min-width:640px){ .panel-pad{padding:20px} }
+  .mt-6{margin-top:24px}.mt-4{margin-top:16px}.mt-10{margin-top:40px}
+  .flex-between{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px}
+  .btn-outline{border:1px solid var(--border);padding:6px 12px;font-family:var(--font-mono);
+    font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--accent);white-space:nowrap}
+  .btn-accent{background:var(--accent);padding:8px 18px;font-family:var(--font-mono);
+    font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--on-accent);
+    clip-path:polygon(10px 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%,0 10px)}
+  .spec-grid{margin-top:12px;display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+  @media (min-width:640px){ .spec-grid{grid-template-columns:repeat(5,1fr)} }
+  .spec{border:1px solid var(--border);background:rgba(3,12,20,.6);padding:8px 12px;min-width:0}
+  .spec .k{font-family:var(--font-mono);font-size:10px;text-transform:uppercase;letter-spacing:.18em;color:var(--dim)}
+  .spec .v{font-size:18px;font-weight:700;line-height:1.25;overflow-wrap:break-word}
+  .spec-line{margin-top:6px;font-size:18px;font-weight:600;line-height:1.35;overflow-wrap:break-word}
+  .editor{margin-top:16px;border-top:1px solid var(--border);padding-top:16px;display:none}
+  .editor-grid{display:grid;grid-template-columns:1fr;gap:12px}
+  @media (min-width:640px){ .editor-grid{grid-template-columns:repeat(2,1fr)} }
+  @media (min-width:1024px){ .editor-grid{grid-template-columns:repeat(3,1fr)} }
+  .editor label{display:block}
+  .editor select,.editor input{margin-top:4px;width:100%;padding:8px 12px;font-size:18px;font-weight:600}
+  .editor .hint{margin-top:12px;color:var(--dim);font-size:16px;line-height:1.35}
+  .editor .local-error{margin-top:12px;font-weight:600;color:var(--bad);display:none}
+  .shortcut-row{margin-top:12px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+  .shortcut-row .hud-label{margin-right:2px}
+
+  .scanning{display:none;overflow:hidden;padding:32px;text-align:center;position:relative}
+  .scanning .name{margin-top:8px;font-family:var(--font-display);font-size:22px;font-weight:700;
+    text-transform:uppercase;overflow-wrap:break-word}
+  .scanning .parts{margin-top:8px;font-family:var(--font-mono);font-size:13px;color:var(--dim)}
+
+  /* --- laudo --- */
+  .report{display:none;scroll-margin-top:76px}
+  .cover-wrap{position:relative}
+  .cover-wrap img{width:100%;aspect-ratio:460/215;object-fit:cover;background:var(--surface-2)}
+  .cover-nocover{width:100%;aspect-ratio:460/215;display:flex;align-items:center;justify-content:center;
+    background:var(--surface-2);font-family:var(--font-mono);color:var(--dim)}
+  .cover-fade{position:absolute;inset:0;
+    background:linear-gradient(to top, rgba(5,10,18,.92), transparent 55%)}
+  .cover-stamp{position:absolute;bottom:12px;right:12px;z-index:3}
+  .cover-stamp .verdict-stamp{display:inline-block;font-size:17px}
+  @media (min-width:640px){ .cover-stamp .verdict-stamp{font-size:26px} }
+  .sim-tag{position:absolute;top:12px;left:12px;z-index:3;padding:3px 10px;
+    font-family:var(--font-mono);font-size:12px;font-weight:700;letter-spacing:.12em;
+    color:var(--on-accent);background:var(--warn)}
+  .game-name{font-family:var(--font-display);font-weight:900;text-transform:uppercase;
+    line-height:1.15;font-size:24px;overflow-wrap:break-word}
+  .cover-title-below{padding:12px 16px 0}
+  .meta-line{margin-top:4px;font-family:var(--font-mono);font-size:12px;
+    text-transform:uppercase;letter-spacing:.05em;color:var(--dim);line-height:1.5}
+  .verdict-line{padding:12px 16px;display:flex;flex-wrap:wrap;align-items:center;gap:8px 24px}
+  .verdict-line p{font-size:18px;font-weight:600;line-height:1.35}
+  .meta-stats{display:flex;flex-wrap:wrap;gap:6px 22px;padding:0 16px 14px;
+    font-family:var(--font-mono);font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--dim)}
+  .meta-stats strong{color:var(--text)}
+  .seal{display:inline-block;padding:2px 8px;border:1.5px solid currentColor;
+    font-family:var(--font-mono);font-size:11px;font-weight:700;letter-spacing:.1em}
+  .seal-MEDIDO{color:var(--good)} .seal-CALIBRADO{color:var(--accent)} .seal-ESTIMADO{color:var(--warn)}
+  .bottleneck{margin:0 16px 16px;border:1px solid var(--warn);background:rgba(251,191,36,.07);
+    padding:8px 16px;font-weight:600;color:var(--warn);line-height:1.35}
+  .report-grid{margin-top:16px;display:grid;grid-template-columns:1fr;gap:16px}
+  @media (min-width:1024px){
+    .report-grid{grid-template-columns:repeat(5,1fr)}
+    .report-grid .fps-panel{grid-column:span 2}
+    .report-grid .parts-panel{grid-column:span 3}
+  }
+  .preset-row{margin-top:12px;display:flex;flex-wrap:wrap;gap:6px}
+  .preset-btn{flex:1 1 auto;border:1px solid var(--border);padding:7px 8px;
+    font-family:var(--font-mono);font-size:12px;text-transform:uppercase;letter-spacing:.06em;
+    color:var(--dim);white-space:nowrap}
+  .preset-btn.active{color:var(--on-accent);background:var(--accent);border-color:var(--accent);font-weight:700}
+  .gauge-box{margin-top:8px;display:flex;flex-direction:column;align-items:center}
+  .gauge-box svg{width:100%;max-width:220px}
+  .gauge-num{margin-top:-12px;text-align:center}
+  .gauge-num .big{font-family:var(--font-display);font-size:34px;font-weight:900}
+  .gauge-num .unit{font-family:var(--font-mono);font-size:13px;color:var(--dim)}
+  .fps-rows{margin-top:14px}
+  .fps-rows li{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 10px;
+    border:1px solid var(--border);background:rgba(3,12,20,.6);padding:8px 12px;margin-bottom:8px}
+  .fps-rows .res{font-family:var(--font-mono);font-size:14px;color:var(--dim)}
+  .fps-rows .val{font-size:20px;font-weight:700}
+  .fps-rows .val small{font-size:14px;color:var(--dim)}
+  .fps-rows .preset{font-family:var(--font-mono);font-size:12px;text-transform:uppercase;color:var(--accent)}
+  .conf-note{margin-top:12px;font-size:15px;color:var(--dim);line-height:1.45}
+  .components{margin-top:16px}
+  .component{margin-bottom:20px}
+  .component:last-child{margin-bottom:0}
+  .component .head{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:8px}
+  .component .lbl{font-family:var(--font-mono);font-size:12px;text-transform:uppercase;
+    letter-spacing:.14em;color:var(--dim)}
+  .component .status{font-family:var(--font-mono);font-size:12px;font-weight:700}
+  .component .yours{margin-top:2px;font-size:18px;font-weight:700;line-height:1.25;overflow-wrap:break-word}
+  .bar-wrap{position:relative;margin-top:6px}
+  .min-marker{position:absolute;top:-4px;height:20px;width:2px;background:var(--text);
+    opacity:.7;left:calc(43.5% - 1px)}
+  .component .reqs{margin-top:4px;display:flex;justify-content:space-between;gap:12px;
+    font-family:var(--font-mono);font-size:11px;color:var(--dim);line-height:1.5}
+  .component .reqs .rec{text-align:right}
+  .component .note{margin-top:4px;color:var(--dim);line-height:1.35}
+  .bottom-grid{margin-top:16px;display:grid;grid-template-columns:1fr;gap:16px}
+  @media (min-width:640px){ .bottom-grid{grid-template-columns:repeat(2,1fr)} }
+  .recipe{margin-top:12px}
+  .recipe .row{display:flex;align-items:baseline;justify-content:space-between;gap:12px;
+    border-bottom:1px solid rgba(28,58,82,.6);padding-bottom:8px;margin-bottom:8px}
+  .recipe .row:last-child{border-bottom:none;margin-bottom:0}
+  .recipe dt{font-family:var(--font-mono);font-size:12px;text-transform:uppercase;
+    letter-spacing:.05em;color:var(--dim);white-space:nowrap}
+  .recipe dd{text-align:right;font-size:18px;font-weight:700;line-height:1.25;overflow-wrap:break-word}
+  .controller-title{margin-top:12px;font-size:24px;font-weight:700;line-height:1.2}
+  .controller-advice{margin-top:4px;font-size:18px;color:var(--dim);line-height:1.35}
+  .source-note{margin-top:16px;border-top:1px solid rgba(28,58,82,.6);padding-top:12px;
+    font-size:15px;color:var(--dim);line-height:1.45;overflow-wrap:break-word}
+
+  /* --- histórico --- */
+  .link-btn{font-family:var(--font-mono);font-size:12px;text-transform:uppercase;
+    letter-spacing:.1em;color:var(--dim);text-decoration:underline}
+  .confirm-clear{display:none;align-items:center;gap:12px;font-family:var(--font-mono);
+    font-size:12px;text-transform:uppercase;letter-spacing:.1em}
+  .confirm-clear .ask{color:var(--warn)}
+  .confirm-clear .yes{font-weight:700;color:var(--bad);text-decoration:underline}
+  .confirm-clear .no{color:var(--dim);text-decoration:underline}
+  .empty-history{margin-top:12px;padding:24px;text-align:center}
+  .empty-history .t{font-size:18px;font-weight:600}
+  .empty-history .s{margin-top:4px;color:var(--dim)}
+  .history-grid{margin-top:12px;display:grid;grid-template-columns:1fr;gap:12px}
+  @media (min-width:640px){ .history-grid{grid-template-columns:repeat(2,1fr)} }
+  @media (min-width:1024px){ .history-grid{grid-template-columns:repeat(3,1fr)} }
+  .hist-card{overflow:hidden}
+  .hist-open{display:block;width:100%;text-align:left}
+  .hist-cover{position:relative;display:block}
+  .hist-cover img{width:100%;aspect-ratio:460/215;object-fit:cover;background:var(--surface-2)}
+  .hist-nocover{width:100%;aspect-ratio:460/215;display:flex;align-items:center;justify-content:center;
+    background:var(--surface-2);font-family:var(--font-mono);font-size:14px;color:var(--dim)}
+  .hist-verdict{position:absolute;bottom:8px;left:8px;padding:2px 8px;font-family:var(--font-mono);
+    font-size:12px;font-weight:700;border:1.5px solid;background:rgba(3,10,18,.7)}
+  .hist-score{position:absolute;top:8px;right:8px;background:rgba(3,10,18,.75);padding:2px 8px;
+    font-family:var(--font-mono);font-size:12px;color:var(--accent)}
+  .hist-name{display:block;padding:8px 12px 4px;font-size:18px;font-weight:700;line-height:1.25;overflow-wrap:break-word}
+  .hist-date{display:block;padding:0 12px 4px;font-family:var(--font-mono);font-size:12px;color:var(--dim);line-height:1.5}
+  .hist-specs{display:block;padding:0 12px 8px;font-size:15px;color:var(--dim);line-height:1.35;overflow-wrap:break-word}
+  .hist-remove{padding:0 12px 12px}
+
+  /* --- listas (Roda bem / Simulação) --- */
+  .subtabs{margin-top:16px;display:flex;flex-wrap:nowrap;gap:8px}
+  .subtab-btn{flex:1 1 0;min-width:0;border:1px solid var(--border);padding:10px 6px;
+    font-family:var(--font-mono);font-size:13px;font-weight:700;text-transform:uppercase;
+    letter-spacing:.04em;color:var(--dim);white-space:nowrap}
+  .subtab-btn.active{color:var(--on-accent);background:var(--accent);border-color:var(--accent)}
+  .list-tools{margin-top:14px;display:grid;grid-template-columns:1fr;gap:10px}
+  @media (min-width:640px){ .list-tools{grid-template-columns:1fr 240px} }
+  .list-tools input,.list-tools select{width:100%;padding:9px 12px;font-size:17px;font-weight:600}
+  .filter-grid{margin-top:10px;display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .filter-btn{border:1px solid var(--border);background:rgba(3,12,20,.6);
+    padding:9px 12px;text-align:left;min-width:0}
+  .filter-btn .fk{display:block;font-family:var(--font-mono);font-size:10px;
+    text-transform:uppercase;letter-spacing:.16em;color:var(--dim)}
+  .filter-btn .fv{display:block;font-size:17px;font-weight:700;line-height:1.25;
+    overflow-wrap:break-word;color:var(--text)}
+  .filter-btn.has-value{border-color:var(--accent)}
+  .filter-btn.has-value .fv{color:var(--accent)}
+  .filter-panel{margin-top:10px;padding:14px;display:none}
+  .filter-panel.open{display:block}
+  .filter-panel .fp-tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+  .filter-panel .fp-tools input{flex:1 1 160px;padding:8px 12px;font-size:16px;font-weight:600}
+  .filter-options{margin-top:12px;display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+  @media (min-width:640px){ .filter-options{grid-template-columns:repeat(3,1fr)} }
+  @media (min-width:1024px){ .filter-options{grid-template-columns:repeat(4,1fr)} }
+  .filter-opt{border:1px solid var(--border);background:rgba(3,12,20,.6);
+    padding:8px 10px;text-align:left;min-width:0}
+  .filter-opt .on{display:block;font-size:16px;font-weight:700;line-height:1.25;overflow-wrap:break-word}
+  .filter-opt .oc{display:block;font-family:var(--font-mono);font-size:11px;color:var(--dim)}
+  .filter-opt.selected{border-color:var(--accent);background:rgba(34,211,238,.12)}
+  .filter-opt.selected .on{color:var(--accent)}
+  .active-filter{margin-top:12px;border:1px solid var(--accent);
+    background:rgba(34,211,238,.07);padding:10px 14px;display:none}
+  .active-filter.show{display:block}
+  .active-filter p{font-weight:600;line-height:1.35}
+  .active-filter .row{margin-top:8px;display:flex;flex-wrap:wrap;gap:8px}
+  .game-grid{margin-top:14px;display:grid;grid-template-columns:1fr;gap:12px}
+  @media (min-width:640px){ .game-grid{grid-template-columns:repeat(2,1fr)} }
+  @media (min-width:1024px){ .game-grid{grid-template-columns:repeat(3,1fr)} }
+  .game-card{overflow:hidden;text-align:left;width:100%;padding:0}
+  .game-card .gc-cover{position:relative;display:block}
+  .game-card .gc-cover img{width:100%;aspect-ratio:460/215;object-fit:cover;background:var(--surface-2)}
+  .game-card .gc-verdict{position:absolute;bottom:8px;left:8px;padding:2px 8px;
+    font-family:var(--font-mono);font-size:12px;font-weight:700;border:1.5px solid;
+    background:rgba(3,10,18,.75);white-space:nowrap}
+  .game-card .gc-score{position:absolute;top:8px;right:8px;background:rgba(3,10,18,.78);
+    padding:2px 8px;font-family:var(--font-mono);font-size:12px;color:var(--accent)}
+  .game-card .gc-body{display:block;padding:10px 12px 12px}
+  .game-card .gc-name{display:block;font-size:19px;font-weight:700;line-height:1.25;overflow-wrap:break-word}
+  .game-card .gc-meta{display:block;margin-top:3px;font-family:var(--font-mono);
+    font-size:11.5px;text-transform:uppercase;letter-spacing:.04em;color:var(--dim);line-height:1.55}
+  .game-card .gc-fps{display:block;margin-top:6px;font-size:17px;font-weight:700;line-height:1.3}
+  .game-card .gc-fps small{color:var(--dim);font-weight:600}
+  .game-card .gc-warn{display:block;margin-top:6px;font-size:15px;color:var(--warn);line-height:1.35}
+  .game-card .gc-src{display:block;margin-top:6px;font-size:14px;color:var(--dim);line-height:1.4;overflow-wrap:break-word}
+  .list-footer{margin-top:16px;display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+  .list-counter{font-family:var(--font-mono);font-size:13px;color:var(--dim)}
+  .empty-list{margin-top:14px;padding:24px;text-align:center}
+  .empty-list .t{font-size:18px;font-weight:600}
+  .empty-list .s{margin-top:4px;color:var(--dim);line-height:1.4}
+  .inline-report{margin-top:16px}
+  .inline-report .close-row{display:flex;justify-content:flex-end;margin-bottom:8px}
+
+  /* --- atualizações --- */
+  .notes h3{margin-top:18px;font-family:var(--font-display);font-size:17px;
+    text-transform:uppercase;letter-spacing:.04em;color:var(--accent)}
+  .notes h3:first-child{margin-top:0}
+  .notes p,.notes li{margin-top:8px;font-size:17px;line-height:1.45;color:var(--text)}
+  .notes ul{list-style:none}
+  .notes li{padding-left:18px;position:relative}
+  .notes li::before{content:"▸";position:absolute;left:0;color:var(--accent)}
+  .notes .dim{color:var(--dim)}
+  .update-box{margin-top:16px;border:1px solid var(--border);background:rgba(3,12,20,.6);padding:14px}
+  .update-box p{font-size:17px;font-weight:600;line-height:1.4}
+  .update-box .row{margin-top:10px;display:flex;flex-wrap:wrap;gap:8px}
+  footer{margin-top:40px;border-top:1px solid var(--border);padding-top:16px}
+  footer p{font-family:var(--font-mono);font-size:12px;text-transform:uppercase;
+    letter-spacing:.1em;color:var(--dim);line-height:1.6}
+</style>
+</head>
+<body>
+<nav class="navbar" aria-label="Abas do app">
+  <div class="navbar-inner">
+    <button type="button" class="nav-btn active" data-tab="laudo" aria-current="page">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+      <span class="nav-label">Laudo</span>
+    </button>
+    <button type="button" class="nav-btn" data-tab="roda">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg>
+      <span class="nav-label">Roda bem</span>
+    </button>
+    <button type="button" class="nav-btn" data-tab="sim">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="7" width="18" height="10" rx="1"/><path d="M7 11v2M11 11v2M15 11v2M8 21h8M12 17v4"/></svg>
+      <span class="nav-label">Simulação</span>
+    </button>
+    <button type="button" class="nav-btn" data-tab="updates">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M4 21h16"/></svg>
+      <span class="nav-label">Atualizações</span>
+      <span class="nav-dot" id="updateDot" aria-hidden="true"></span>
+    </button>
+  </div>
+</nav>
+<main>
+  <div class="update-banner" id="updateBanner" role="status"></div>
+
+  <!-- ============ LAUDO ============ -->
+  <section class="tab-page active" id="tab-laudo" aria-label="Laudo">
+    <p class="hud-label"><span class="blink online-dot"></span>SISTEMA ONLINE // LAUDO AUTOMÁTICO</p>
+    <h1 class="title">Roda no <span class="accent">meu PC?</span></h1>
+    <p class="subtitle">Digite o nome do jogo. O sistema cruza os requisitos oficiais da Steam
+      (e o catálogo calibrado) com a sua máquina e devolve o veredito.</p>
+    <div class="search-box" id="laudoSearchBox"></div>
+    <p class="error-banner" id="laudoError" role="alert"></p>
+    <div id="laudoPcPanel"></div>
+    <section class="scanning hud-panel mt-6" id="laudoScanning" aria-live="polite">
+      <div class="scan-line"></div>
+      <p class="hud-label">ESCANEANDO REQUISITOS</p>
+      <p class="name" id="laudoScanningName"></p>
+      <p class="parts">GPU // VRAM // CPU // RAM // CONTROLE<span class="blink">_</span></p>
+    </section>
+    <div class="report" id="laudoReport"></div>
+    <section aria-label="Histórico de consultas" class="mt-10">
+      <div class="flex-between">
+        <h2 class="hud-label">HISTÓRICO // JOGOS CONSULTADOS</h2>
+        <button type="button" id="clearHistoryBtn" class="link-btn" style="display:none">Limpar histórico</button>
+        <span class="confirm-clear" id="confirmClear">
+          <span class="ask">Apagar tudo?</span>
+          <button type="button" class="yes" id="confirmClearYes">Sim, apagar</button>
+          <button type="button" class="no" id="confirmClearNo">Cancelar</button>
+        </span>
+      </div>
+      <div id="historyArea"></div>
+    </section>
+  </section>
+
+  <!-- ============ RODA BEM ============ -->
+  <section class="tab-page" id="tab-roda" aria-label="Roda bem">
+    <p class="hud-label">CATÁLOGO CALIBRADO // <span id="rodaCatalogDate"></span></p>
+    <h1 class="title">Roda <span class="accent">bem</span></h1>
+    <p class="subtitle">Jogos do catálogo que rodam bem ou liso em 1080p no preset médio ou acima
+      na sua máquina — e os 50 pesados recentes, com veredito honesto.</p>
+    <div id="rodaPcPanel"></div>
+    <div id="rodaList"></div>
+  </section>
+
+  <!-- ============ SIMULAÇÃO ============ -->
+  <section class="tab-page" id="tab-sim" aria-label="Simulação">
+    <p class="hud-label">MODO SIMULAÇÃO // NADA É SALVO</p>
+    <h1 class="title">E se eu <span class="accent">trocar?</span></h1>
+    <p class="subtitle">Monte um PC hipotético e veja o catálogo e os laudos com ele.
+      A simulação não altera o seu PC salvo nem entra no histórico.</p>
+    <div id="simPcPanel"></div>
+    <div class="search-box" id="simSearchBox"></div>
+    <p class="error-banner" id="simError" role="alert"></p>
+    <section class="scanning hud-panel mt-6" id="simScanning" aria-live="polite">
+      <div class="scan-line"></div>
+      <p class="hud-label">SIMULANDO REQUISITOS</p>
+      <p class="name" id="simScanningName"></p>
+      <p class="parts">GPU // VRAM // CPU // RAM // CONTROLE<span class="blink">_</span></p>
+    </section>
+    <div class="report" id="simReport"></div>
+    <div id="simList"></div>
+  </section>
+
+  <!-- ============ ATUALIZAÇÕES ============ -->
+  <section class="tab-page" id="tab-updates" aria-label="Atualizações">
+    <p class="hud-label">VERSÃO ATUAL // v2.0</p>
+    <h1 class="title">Atualiza<span class="accent">ções</span></h1>
+    <div class="hud-panel panel-pad mt-6 notes" id="updateNotes"></div>
+    <div class="update-box" id="updateBox"></div>
+  </section>
+
+  <footer>
+    <p>Roda no meu PC? v2.0 // catálogo congelado em 17/12/2026.
+      Histórico e PC salvos só neste aparelho. FPS é faixa estimada/calibrada — não é medição no seu PC.</p>
+  </footer>
+</main>
+<script src="catalog.js"></script>
+<script>
+'use strict';
+var GPU_TABLE = [
+  ["gtx 9800", 12], ["gts 450", 14], ["gt 730", 10], ["gt 1030", 22],
+  ["gtx 460", 20], ["gtx 560 ti", 30], ["gtx 560", 24], ["gtx 650 ti", 28],
+  ["gtx 650", 20], ["gtx 660 ti", 42], ["gtx 660", 38], ["gtx 670", 45],
+  ["gtx 680", 52], ["gtx 750 ti", 38], ["gtx 750", 32], ["gtx 760", 48],
+  ["gtx 770", 62], ["gtx 780 ti", 92], ["gtx 780", 75], ["gtx 950", 52],
+  ["gtx 960", 62], ["gtx 970", 88], ["gtx 980 ti", 132], ["gtx 980", 108],
+  ["gtx 1050 ti", 62], ["gtx 1050", 55], ["gtx 1060 3", 92], ["gtx 1060", 100],
+  ["gtx 1070 ti", 148], ["gtx 1070", 132], ["gtx 1080 ti", 205], ["gtx 1080", 165],
+  ["gtx 1650 super", 95], ["gtx 1650", 78], ["gtx 1660 ti", 118],
+  ["gtx 1660 super", 118], ["gtx 1660", 108],
+  ["rtx 2060 super", 158], ["rtx 2060", 140], ["rtx 2070 super", 185],
+  ["rtx 2070", 168], ["rtx 2080 ti", 245], ["rtx 2080 super", 210], ["rtx 2080", 195],
+  ["rtx 3050", 112], ["rtx 3060 ti", 205], ["rtx 3060", 165],
+  ["rtx 3070 ti", 255], ["rtx 3070", 230], ["rtx 3080 ti", 340], ["rtx 3080", 305],
+  ["rtx 3090 ti", 385], ["rtx 3090", 360],
+  ["rtx 4060 ti", 255], ["rtx 4060", 215], ["rtx 4070 ti super", 390],
+  ["rtx 4070 ti", 365], ["rtx 4070 super", 345], ["rtx 4070", 310],
+  ["rtx 4080 super", 460], ["rtx 4080", 440], ["rtx 4090", 580],
+  ["rtx 5050", 190], ["rtx 5060 ti", 290], ["rtx 5060", 250],
+  ["rtx 5070 ti", 420], ["rtx 5070", 350], ["rtx 5080", 480], ["rtx 5090", 700],
+  ["hd 7870", 42], ["hd 7950", 52], ["hd 7970", 58], ["hd 7850", 36],
+  ["r7 260x", 35], ["r7 370", 38], ["r9 270x", 45], ["r9 280x", 58],
+  ["r9 290x", 72], ["r9 290", 66], ["r9 380", 55], ["r9 390x", 85], ["r9 390", 78],
+  ["rx 460", 40], ["rx 470", 62], ["rx 480", 82], ["rx 560", 42],
+  ["rx 5700 xt", 168], ["rx 5700", 150], ["rx 570", 72], ["rx 580", 88], ["rx 590", 95],
+  ["vega 56", 115], ["vega 64", 135],
+  ["rx 5500 xt", 105], ["rx 5600 xt", 135],
+  ["rx 6600 xt", 185], ["rx 6650 xt", 195], ["rx 6600", 158],
+  ["rx 6700 xt", 225], ["rx 6750 xt", 240], ["rx 6800 xt", 315], ["rx 6800", 275],
+  ["rx 6900 xt", 345], ["rx 6950 xt", 365],
+  ["rx 7600 xt", 215], ["rx 7600", 195], ["rx 7700 xt", 260],
+  ["rx 7800 xt", 295], ["rx 7900 xtx", 440], ["rx 7900 xt", 380], ["rx 7900 gre", 330],
+  ["rx 9060 xt", 260], ["rx 9070 gre", 330], ["rx 9070 xt", 400], ["rx 9070", 360],
+  ["arc a310", 35], ["arc a380", 70], ["arc a580", 105], ["arc a750", 135],
+  ["arc a770", 155], ["arc b570", 155], ["arc b580", 175],
+];
+var CPU_TABLE = [
+  ["core 2 quad", 12], ["core 2 duo", 8], ["phenom ii", 16], ["phenom", 14],
+  ["fx-6300", 22], ["fx 6300", 22], ["fx-8350", 28], ["fx 8350", 28],
+  ["fx-9590", 32], ["fx 9590", 32], ["athlon 3000g", 25], ["athlon 200ge", 20],
+  ["pentium g4560", 30], ["pentium g5400", 34], ["pentium gold", 36],
+  ["i3-6100", 38], ["i3 6100", 38], ["i3-7100", 40], ["i3-8100", 50],
+  ["i3-8350k", 52], ["i3-9100", 55], ["i3-10100", 62], ["i3-10105", 63],
+  ["i3-12100", 78], ["i3-13100", 82], ["i3-14100", 84],
+  ["i5-2500k", 32], ["i5-3570", 36], ["i5-4460", 40], ["i5-4590", 42],
+  ["i5-4690", 45], ["i5-6500", 48], ["i5-6600k", 52], ["i5-6600", 50],
+  ["i5-7400", 52], ["i5-7500", 54], ["i5-7600k", 58], ["i5-7600", 56],
+  ["i5-8400", 68], ["i5-8500", 70], ["i5-8600k", 75], ["i5-8600", 73],
+  ["i5-9400f", 72], ["i5-9400", 72], ["i5-9500", 74], ["i5-9600k", 80],
+  ["i5-10400f", 80], ["i5-10400", 80], ["i5-10500", 82], ["i5-10600k", 88],
+  ["i5-11400f", 88], ["i5-11400", 88], ["i5-11600k", 95],
+  ["i5-12400f", 100], ["i5-12400", 100], ["i5-12600k", 112],
+  ["i5-13400f", 108], ["i5-13400", 108], ["i5-13600k", 125], ["i5-13500", 112],
+  ["i5-14400f", 112], ["i5-14600k", 132],
+  ["i7-2600k", 38], ["i7-3770", 42], ["i7-4770", 48], ["i7-4790k", 55],
+  ["i7-4790", 52], ["i7-6700k", 65], ["i7-6700", 62], ["i7-7700k", 72],
+  ["i7-7700", 68], ["i7-8700k", 85], ["i7-8700", 82], ["i7-9700k", 92],
+  ["i7-9700", 88], ["i7-10700k", 102], ["i7-10700", 98], ["i7-11700k", 108],
+  ["i7-11700", 105], ["i7-12700k", 128], ["i7-12700f", 125], ["i7-12700", 125],
+  ["i7-13700k", 140], ["i7-13700f", 135], ["i7-14700k", 148], ["i7-14700f", 142],
+  ["i9-9900k", 108], ["i9-10900k", 118], ["i9-11900k", 115],
+  ["i9-12900k", 145], ["i9-13900k", 155], ["i9-14900k", 160],
+  ["ultra 5 245k", 130], ["ultra 5 245", 128], ["ultra 5 235", 110],
+  ["ultra 5 225", 105], ["ultra 7 265k", 145], ["ultra 7 265f", 140],
+  ["ultra 7 265", 142], ["ultra 9 285k", 158], ["ultra 9 285", 152],
+  ["ryzen 3 1200", 38], ["ryzen 3 1300x", 42], ["ryzen 3 2200g", 40],
+  ["ryzen 3 3100", 52], ["ryzen 3 3300x", 58], ["ryzen 3 4100", 50],
+  ["ryzen 3 4300g", 52], ["ryzen 3 5300g", 55],
+  ["ryzen 5 1400", 45], ["ryzen 5 1500x", 48], ["ryzen 5 1600", 55],
+  ["ryzen 5 2600x", 65], ["ryzen 5 2600", 62], ["ryzen 5 3400g", 55],
+  ["ryzen 5 3500", 68], ["ryzen 5 3600x", 78], ["ryzen 5 3600", 75],
+  ["ryzen 5 4500", 62], ["ryzen 5 5500", 78], ["ryzen 5 5600x", 92],
+  ["ryzen 5 5600g", 80], ["ryzen 5 5600", 88], ["ryzen 5 7500f", 105],
+  ["ryzen 5 7600x", 112], ["ryzen 5 7600", 108], ["ryzen 5 9600x", 118],
+  ["ryzen 5 9600", 115],
+  ["ryzen 7 1700x", 60], ["ryzen 7 1700", 58], ["ryzen 7 1800x", 62],
+  ["ryzen 7 2700x", 68], ["ryzen 7 2700", 65], ["ryzen 7 3700x", 82],
+  ["ryzen 7 3800x", 85], ["ryzen 7 5700x", 95], ["ryzen 7 5700g", 88],
+  ["ryzen 7 5800x3d", 112], ["ryzen 7 5800x", 100],
+  ["ryzen 7 7700x", 118], ["ryzen 7 7700", 115], ["ryzen 7 7800x3d", 128],
+  ["ryzen 7 9700x", 125], ["ryzen 7 9800x3d", 140],
+  ["ryzen 9 3900x", 92], ["ryzen 9 3950x", 96], ["ryzen 9 5900x", 108],
+  ["ryzen 9 5950x", 115], ["ryzen 9 7900x", 130], ["ryzen 9 7900", 125],
+  ["ryzen 9 7950x3d", 142], ["ryzen 9 7950x", 138],
+  ["ryzen 9 9900x3d", 145], ["ryzen 9 9900x", 138],
+  ["ryzen 9 9950x3d", 155], ["ryzen 9 9950x", 150],
+];
+var GPU_OPTIONS = [
+  // NVIDIA série 50 (mais nova)
+  { name: "RTX 5050", vramGb: 8, group: "NVIDIA RTX série 50" },
+  { name: "RTX 5060", vramGb: 8, group: "NVIDIA RTX série 50" },
+  { name: "RTX 5060 Ti 8GB", vramGb: 8, group: "NVIDIA RTX série 50" },
+  { name: "RTX 5060 Ti 16GB", vramGb: 16, group: "NVIDIA RTX série 50" },
+  { name: "RTX 5070", vramGb: 12, group: "NVIDIA RTX série 50" },
+  { name: "RTX 5070 Ti", vramGb: 16, group: "NVIDIA RTX série 50" },
+  { name: "RTX 5080", vramGb: 16, group: "NVIDIA RTX série 50" },
+  { name: "RTX 5090", vramGb: 32, group: "NVIDIA RTX série 50" },
+  // NVIDIA série 40
+  { name: "RTX 4060", vramGb: 8, group: "NVIDIA RTX série 40" },
+  { name: "RTX 4060 Ti 8GB", vramGb: 8, group: "NVIDIA RTX série 40" },
+  { name: "RTX 4060 Ti 16GB", vramGb: 16, group: "NVIDIA RTX série 40" },
+  { name: "RTX 4070", vramGb: 12, group: "NVIDIA RTX série 40" },
+  { name: "RTX 4070 Super", vramGb: 12, group: "NVIDIA RTX série 40" },
+  { name: "RTX 4070 Ti", vramGb: 12, group: "NVIDIA RTX série 40" },
+  { name: "RTX 4070 Ti Super", vramGb: 16, group: "NVIDIA RTX série 40" },
+  { name: "RTX 4080", vramGb: 16, group: "NVIDIA RTX série 40" },
+  { name: "RTX 4080 Super", vramGb: 16, group: "NVIDIA RTX série 40" },
+  { name: "RTX 4090", vramGb: 24, group: "NVIDIA RTX série 40" },
+  // NVIDIA série 30
+  { name: "RTX 3050 6GB", vramGb: 6, group: "NVIDIA RTX série 30" },
+  { name: "RTX 3050 8GB", vramGb: 8, group: "NVIDIA RTX série 30" },
+  { name: "RTX 3060 12GB", vramGb: 12, group: "NVIDIA RTX série 30" },
+  { name: "RTX 3060 Ti", vramGb: 8, group: "NVIDIA RTX série 30" },
+  { name: "RTX 3070", vramGb: 8, group: "NVIDIA RTX série 30" },
+  { name: "RTX 3070 Ti", vramGb: 8, group: "NVIDIA RTX série 30" },
+  { name: "RTX 3080", vramGb: 10, group: "NVIDIA RTX série 30" },
+  { name: "RTX 3080 Ti", vramGb: 12, group: "NVIDIA RTX série 30" },
+  { name: "RTX 3090", vramGb: 24, group: "NVIDIA RTX série 30" },
+  // NVIDIA GTX / série 20
+  { name: "GTX 1050 Ti", vramGb: 4, group: "NVIDIA GTX e série 20" },
+  { name: "GTX 1060 3GB", vramGb: 3, group: "NVIDIA GTX e série 20" },
+  { name: "GTX 1060 6GB", vramGb: 6, group: "NVIDIA GTX e série 20" },
+  { name: "GTX 1070", vramGb: 8, group: "NVIDIA GTX e série 20" },
+  { name: "GTX 1070 Ti", vramGb: 8, group: "NVIDIA GTX e série 20" },
+  { name: "GTX 1080", vramGb: 8, group: "NVIDIA GTX e série 20" },
+  { name: "GTX 1080 Ti", vramGb: 11, group: "NVIDIA GTX e série 20" },
+  { name: "GTX 1650", vramGb: 4, group: "NVIDIA GTX e série 20" },
+  { name: "GTX 1650 Super", vramGb: 4, group: "NVIDIA GTX e série 20" },
+  { name: "GTX 1660", vramGb: 6, group: "NVIDIA GTX e série 20" },
+  { name: "GTX 1660 Super", vramGb: 6, group: "NVIDIA GTX e série 20" },
+  { name: "GTX 1660 Ti", vramGb: 6, group: "NVIDIA GTX e série 20" },
+  { name: "RTX 2060", vramGb: 6, group: "NVIDIA GTX e série 20" },
+  { name: "RTX 2060 Super", vramGb: 8, group: "NVIDIA GTX e série 20" },
+  { name: "RTX 2070", vramGb: 8, group: "NVIDIA GTX e série 20" },
+  { name: "RTX 2070 Super", vramGb: 8, group: "NVIDIA GTX e série 20" },
+  { name: "RTX 2080", vramGb: 8, group: "NVIDIA GTX e série 20" },
+  { name: "RTX 2080 Ti", vramGb: 11, group: "NVIDIA GTX e série 20" },
+  // AMD RX 9000 (mais nova)
+  { name: "RX 9060 XT 8GB", vramGb: 8, group: "AMD RX série 9000" },
+  { name: "RX 9060 XT 16GB", vramGb: 16, group: "AMD RX série 9000" },
+  { name: "RX 9070", vramGb: 16, group: "AMD RX série 9000" },
+  { name: "RX 9070 XT", vramGb: 16, group: "AMD RX série 9000" },
+  // AMD RX 7000
+  { name: "RX 7600", vramGb: 8, group: "AMD RX série 7000" },
+  { name: "RX 7600 XT", vramGb: 16, group: "AMD RX série 7000" },
+  { name: "RX 7700 XT", vramGb: 12, group: "AMD RX série 7000" },
+  { name: "RX 7800 XT", vramGb: 16, group: "AMD RX série 7000" },
+  { name: "RX 7900 GRE", vramGb: 16, group: "AMD RX série 7000" },
+  { name: "RX 7900 XT", vramGb: 20, group: "AMD RX série 7000" },
+  { name: "RX 7900 XTX", vramGb: 24, group: "AMD RX série 7000" },
+  // AMD RX 6000
+  { name: "RX 6600", vramGb: 8, group: "AMD RX série 6000" },
+  { name: "RX 6600 XT", vramGb: 8, group: "AMD RX série 6000" },
+  { name: "RX 6650 XT", vramGb: 8, group: "AMD RX série 6000" },
+  { name: "RX 6700 XT", vramGb: 12, group: "AMD RX série 6000" },
+  { name: "RX 6750 XT", vramGb: 12, group: "AMD RX série 6000" },
+  { name: "RX 6800", vramGb: 16, group: "AMD RX série 6000" },
+  { name: "RX 6800 XT", vramGb: 16, group: "AMD RX série 6000" },
+  { name: "RX 6900 XT", vramGb: 16, group: "AMD RX série 6000" },
+  // AMD RX 500 / 5000
+  { name: "RX 570", vramGb: 8, group: "AMD RX 500 e 5000" },
+  { name: "RX 580", vramGb: 8, group: "AMD RX 500 e 5000" },
+  { name: "RX 590", vramGb: 8, group: "AMD RX 500 e 5000" },
+  { name: "RX 5500 XT", vramGb: 8, group: "AMD RX 500 e 5000" },
+  { name: "RX 5600 XT", vramGb: 6, group: "AMD RX 500 e 5000" },
+  { name: "RX 5700", vramGb: 8, group: "AMD RX 500 e 5000" },
+  { name: "RX 5700 XT", vramGb: 8, group: "AMD RX 500 e 5000" },
+  // Intel Arc
+  { name: "Arc A750", vramGb: 8, group: "Intel Arc" },
+  { name: "Arc A770", vramGb: 16, group: "Intel Arc" },
+  { name: "Arc B570", vramGb: 10, group: "Intel Arc" },
+  { name: "Arc B580", vramGb: 12, group: "Intel Arc" },
+  { name: "GTX 750 Ti", vramGb: 2, group: "NVIDIA GTX e série 20" },
+  { name: "GTX 950", vramGb: 2, group: "NVIDIA GTX e série 20" },
+  { name: "GTX 960", vramGb: 4, group: "NVIDIA GTX e série 20" },
+  { name: "GTX 970", vramGb: 4, group: "NVIDIA GTX e série 20" },
+  { name: "GTX 980", vramGb: 4, group: "NVIDIA GTX e série 20" },
+  { name: "GTX 1050", vramGb: 2, group: "NVIDIA GTX e série 20" },
+  { name: "RTX 2080 Super", vramGb: 8, group: "NVIDIA GTX e série 20" },
+  { name: "RTX 3090 Ti", vramGb: 24, group: "NVIDIA RTX série 30" },
+  { name: "RX 470", vramGb: 8, group: "AMD RX 500 e 5000" },
+  { name: "RX 480", vramGb: 8, group: "AMD RX 500 e 5000" },
+  { name: "RX 560", vramGb: 4, group: "AMD RX 500 e 5000" },
+  { name: "RX 6950 XT", vramGb: 16, group: "AMD RX série 6000" },
+  { name: "Arc A580", vramGb: 8, group: "Intel Arc" },
+];
+var CPU_OPTIONS = [
+  // Intel Core Ultra (mais novos)
+  { name: "Core Ultra 5 225", group: "Intel Core Ultra" },
+  { name: "Core Ultra 5 235", group: "Intel Core Ultra" },
+  { name: "Core Ultra 5 245K", group: "Intel Core Ultra" },
+  { name: "Core Ultra 7 265F", group: "Intel Core Ultra" },
+  { name: "Core Ultra 7 265K", group: "Intel Core Ultra" },
+  { name: "Core Ultra 9 285K", group: "Intel Core Ultra" },
+  // Intel 12ª a 14ª geração
+  { name: "i3-12100", group: "Intel 12ª a 14ª geração" },
+  { name: "i3-13100", group: "Intel 12ª a 14ª geração" },
+  { name: "i3-14100", group: "Intel 12ª a 14ª geração" },
+  { name: "i5-12400F", group: "Intel 12ª a 14ª geração" },
+  { name: "i5-12600K", group: "Intel 12ª a 14ª geração" },
+  { name: "i5-13400F", group: "Intel 12ª a 14ª geração" },
+  { name: "i5-13600K", group: "Intel 12ª a 14ª geração" },
+  { name: "i5-14400F", group: "Intel 12ª a 14ª geração" },
+  { name: "i5-14600K", group: "Intel 12ª a 14ª geração" },
+  { name: "i7-12700F", group: "Intel 12ª a 14ª geração" },
+  { name: "i7-13700K", group: "Intel 12ª a 14ª geração" },
+  { name: "i7-14700K", group: "Intel 12ª a 14ª geração" },
+  { name: "i9-12900K", group: "Intel 12ª a 14ª geração" },
+  { name: "i9-13900K", group: "Intel 12ª a 14ª geração" },
+  { name: "i9-14900K", group: "Intel 12ª a 14ª geração" },
+  // Intel gerações anteriores
+  { name: "i3-10100", group: "Intel gerações anteriores" },
+  { name: "i5-8400", group: "Intel gerações anteriores" },
+  { name: "i5-9400F", group: "Intel gerações anteriores" },
+  { name: "i5-10400F", group: "Intel gerações anteriores" },
+  { name: "i5-11400F", group: "Intel gerações anteriores" },
+  { name: "i7-8700K", group: "Intel gerações anteriores" },
+  { name: "i7-9700K", group: "Intel gerações anteriores" },
+  { name: "i7-10700", group: "Intel gerações anteriores" },
+  // AMD Ryzen 9000 (mais novos)
+  { name: "Ryzen 5 9600", group: "AMD Ryzen 9000" },
+  { name: "Ryzen 5 9600X", group: "AMD Ryzen 9000" },
+  { name: "Ryzen 7 9700X", group: "AMD Ryzen 9000" },
+  { name: "Ryzen 7 9800X3D", group: "AMD Ryzen 9000" },
+  { name: "Ryzen 9 9900X", group: "AMD Ryzen 9000" },
+  { name: "Ryzen 9 9900X3D", group: "AMD Ryzen 9000" },
+  { name: "Ryzen 9 9950X", group: "AMD Ryzen 9000" },
+  { name: "Ryzen 9 9950X3D", group: "AMD Ryzen 9000" },
+  // AMD Ryzen 7000
+  { name: "Ryzen 5 7500F", group: "AMD Ryzen 7000" },
+  { name: "Ryzen 5 7600", group: "AMD Ryzen 7000" },
+  { name: "Ryzen 5 7600X", group: "AMD Ryzen 7000" },
+  { name: "Ryzen 7 7700", group: "AMD Ryzen 7000" },
+  { name: "Ryzen 7 7700X", group: "AMD Ryzen 7000" },
+  { name: "Ryzen 7 7800X3D", group: "AMD Ryzen 7000" },
+  { name: "Ryzen 9 7900X", group: "AMD Ryzen 7000" },
+  { name: "Ryzen 9 7950X3D", group: "AMD Ryzen 7000" },
+  // AMD Ryzen 5000 e anteriores
+  { name: "Ryzen 5 2600", group: "AMD Ryzen 5000 e anteriores" },
+  { name: "Ryzen 5 3600", group: "AMD Ryzen 5000 e anteriores" },
+  { name: "Ryzen 5 5500", group: "AMD Ryzen 5000 e anteriores" },
+  { name: "Ryzen 5 5600", group: "AMD Ryzen 5000 e anteriores" },
+  { name: "Ryzen 5 5600X", group: "AMD Ryzen 5000 e anteriores" },
+  { name: "Ryzen 7 3700X", group: "AMD Ryzen 5000 e anteriores" },
+  { name: "Ryzen 7 5700X", group: "AMD Ryzen 5000 e anteriores" },
+  { name: "Ryzen 7 5800X", group: "AMD Ryzen 5000 e anteriores" },
+  { name: "Ryzen 7 5800X3D", group: "AMD Ryzen 5000 e anteriores" },
+  { name: "Ryzen 9 5900X", group: "AMD Ryzen 5000 e anteriores" },
+  { name: "i3-9100", group: "Intel gerações anteriores" },
+  { name: "i7-11700K", group: "Intel gerações anteriores" },
+  { name: "Ryzen 3 3100", group: "AMD Ryzen 5000 e anteriores" },
+  { name: "Ryzen 5 1600", group: "AMD Ryzen 5000 e anteriores" },
+  { name: "Ryzen 7 2700", group: "AMD Ryzen 5000 e anteriores" },
+  { name: "Ryzen 9 5950X", group: "AMD Ryzen 5000 e anteriores" },
+];
+
+
+function normalize(s){
+  return String(s).toLowerCase().replace(/[®™]/g,'').replace(/\s+/g,' ').trim();
+}
+function clamp(v, lo, hi){ return Math.min(hi, Math.max(lo, v)); }
+function $(id){ return document.getElementById(id); }
+function esc(s){
+  return String(s == null ? '' : s)
+    .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+    .replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+}
+function loadJSON(key, fallback){
+  try { var v = localStorage.getItem(key); return v ? JSON.parse(v) : fallback; }
+  catch(e){ return fallback; }
+}
+function saveJSON(key, value){
+  try { localStorage.setItem(key, JSON.stringify(value)); } catch(e){}
+}
+
+function matchTable(text, table){
+  var t = normalize(text);
+  var sorted = table.slice().sort(function(a,b){ return b[0].length - a[0].length; });
+  var consumed = [];
+  var hits = [];
+  for (var s=0; s<sorted.length; s++){
+    var pattern = sorted[s][0], score = sorted[s][1];
+    var idx = t.indexOf(pattern);
+    while (idx !== -1){
+      var end = idx + pattern.length;
+      var overlaps = consumed.some(function(c){ return idx < c[1] && end > c[0]; });
+      var nextChar = end < t.length ? t.charAt(end) : '';
+      if (!overlaps && !/[0-9]/.test(nextChar)){
+        consumed.push([idx, end]);
+        hits.push({ name: pattern, score: score });
+        break;
+      }
+      idx = t.indexOf(pattern, idx + 1);
+    }
+  }
+  if (hits.length === 0) return null;
+  var avg = hits.reduce(function(a,h){ return a + h.score; }, 0) / hits.length;
+  return { score: avg, matched: hits.map(function(h){ return h.name; }) };
+}
+
+// Heurísticas de reserva para modelos fora da tabela.
+function gpuFallback(text){
+  var t = normalize(text);
+  var rtx = t.match(/rtx\s*(\d)(\d)0/);
+  if (rtx) return 60 + Number(rtx[1]) * 25 + Number(rtx[2]) * 22;
+  var gtx = t.match(/gtx\s*(\d{3,4})/);
+  if (gtx){
+    var n = Number(gtx[1]);
+    if (n >= 1600) return 75 + (n - 1600) / 4;
+    if (n >= 1000) return 45 + (n - 1000) / 1.6;
+    return 15 + n / 22;
+  }
+  var rx = t.match(/rx\s*(\d{3,4})/);
+  if (rx){
+    var m = Number(rx[1]);
+    if (m >= 5000) return 60 + (m - 5000) / 28;
+    return 25 + m / 9;
+  }
+  return null;
+}
+function cpuFallback(text){
+  var t = normalize(text);
+  var intel = t.match(/i([3579])\s*-?\s*(\d{4,5})/);
+  if (intel){
+    var tier = Number(intel[1]);
+    var model = Number(intel[2]);
+    var gen = Math.floor(model / 1000);
+    return 18 + tier * 6 + gen * 4.2;
+  }
+  var ryzen = t.match(/ryzen\s*([3579])\s*(\d{4})/);
+  if (ryzen){
+    var rtier = Number(ryzen[1]);
+    var rgen = Math.floor(Number(ryzen[2]) / 1000);
+    return 22 + rtier * 6 + rgen * 6;
+  }
+  if (/i[3579]\b/.test(t)) return 55;
+  if (/ryzen/.test(t)) return 60;
+  return null;
+}
+function scoreGpu(text){
+  var m = matchTable(text, GPU_TABLE);
+  if (m) return { score: m.score, matched: true };
+  var f = gpuFallback(text);
+  return f === null ? null : { score: f, matched: false };
+}
+function scoreCpu(text){
+  var m = matchTable(text, CPU_TABLE);
+  if (m) return { score: m.score, matched: true };
+  var f = cpuFallback(text);
+  return f === null ? null : { score: f, matched: false };
+}
+
+/* ---------------- parse dos requisitos da Steam (HTML em PT-BR) ---------------- */
+function stripHtml(html){
+  return String(html)
+    .replace(/<br\s*\/?>/gi, '\n')
+    .replace(/<\/li>/gi, '\n')
+    .replace(/<[^>]+>/g, '')
+    .replace(/&nbsp;/g, ' ')
+    .replace(/&amp;/g, '&')
+    .replace(/[ \t]+/g, ' ')
+    .trim();
+}
+function parseRequirements(html){
+  var out = { cpu:null, gpu:null, ramGb:null, vramGb:null,
+              storageGb:null, directx:null, os:null, notes:null };
+  if (!html) return out;
+  var lines = stripHtml(html).split('\n')
+    .map(function(l){ return l.trim(); }).filter(Boolean);
+  lines.forEach(function(line){
+    var m = line.match(/^([^:]{2,30}):\s*(.+)$/);
+    if (!m) return;
+    var key = normalize(m[1] || '');
+    var value = (m[2] || '').trim();
+    if (key.indexOf('processador') === 0 || key.indexOf('processor') === 0 || key === 'cpu') out.cpu = value;
+    else if (key.indexOf('placa de v') === 0 || key.indexOf('placa gr') === 0 || key === 'gpu' ||
+             key.indexOf('graphics') === 0 || key.indexOf('video') === 0) out.gpu = value;
+    else if (key.indexOf('mem') === 0 || key === 'ram'){
+      var n = value.match(/(\d+(?:[.,]\d+)?)\s*gb/i);
+      if (n) out.ramGb = Number((n[1] || '0').replace(',', '.'));
+      else {
+        var mb = value.match(/(\d+)\s*mb/i);
+        if (mb) out.ramGb = Math.round((Number(mb[1]) / 1024) * 10) / 10;
+      }
+    } else if (key.indexOf('armazenamento') === 0 || key.indexOf('storage') === 0 ||
+               key.indexOf('espa') === 0 || key.indexOf('hard drive') === 0 ||
+               key.indexOf('disco') === 0){
+      var sn = value.match(/(\d+(?:[.,]\d+)?)\s*(gb|mb)/i);
+      if (sn){
+        var v = Number((sn[1] || '0').replace(',', '.'));
+        out.storageGb = (sn[2] || 'gb').toLowerCase() === 'mb'
+          ? Math.round((v / 1024) * 10) / 10 : v;
+      }
+    } else if (key.indexOf('directx') === 0) out.directx = value;
+    else if (key === 'so' || key.indexOf('sistema') === 0) out.os = value;
+    else if (key.indexOf('outras') === 0 || key.indexOf('observ') === 0 ||
+             key.indexOf('additional') === 0 || key.indexOf('notas') === 0) out.notes = value;
+  });
+  // VRAM: menor valor em GB citado na linha da GPU ou nas notas
+  // ("GTX 1060 3 GB or RX 580 4 GB" -> 3; "VRAM 6 GB" -> 6).
+  var vramValues = [];
+  var gm, gre = /(\d+(?:[.,]\d+)?)\s*gb/gi;
+  var gpuText = out.gpu || '';
+  while ((gm = gre.exec(gpuText)) !== null)
+    vramValues.push(Number((gm[1] || '0').replace(',', '.')));
+  // Nas notas, só aceita valor colado na palavra VRAM.
+  var nm, nre = /(?:vram[^0-9]{0,12}(\d+(?:[.,]\d+)?)\s*gb|(\d+(?:[.,]\d+)?)\s*gb[^0-9]{0,12}vram)/gi;
+  var notesText = out.notes || '';
+  while ((nm = nre.exec(notesText)) !== null){
+    var nv = nm[1] || nm[2];
+    if (nv) vramValues.push(Number(nv.replace(',', '.')));
+  }
+  if (vramValues.length > 0) out.vramGb = Math.min.apply(null, vramValues);
+  return out;
+}
+
+function statusFor(ratioMin, ratioRec){
+  if (ratioMin === null && ratioRec === null) return 'desconhecido';
+  var rMin = ratioMin !== null ? ratioMin : (ratioRec !== null ? ratioRec * 1.6 : 1);
+  var rRec = ratioRec !== null ? ratioRec : rMin / 1.6;
+  if (rMin < 0.92) return 'abaixo';
+  if (rRec < 0.85 && rMin < 1.35) return 'minimo';
+  if (rRec < 1.3) return 'ok';
+  return 'sobra';
+}
+function fillFor(ratioMin, ratioRec){
+  // mínimo = 0.5 da barra, recomendado = 1.0
+  if (ratioRec !== null) return clamp(ratioRec, 0.04, 1.15);
+  if (ratioMin !== null) return clamp(ratioMin * 0.5, 0.04, 1.15);
+  return 0.5;
+}
+
+function buildAnalysis(args){
+  var min = args.min, rec = args.rec, pc = args.pc;
+
+  var userGpu = (scoreGpu(pc.gpu) || {}).score;
+  if (userGpu == null) userGpu = 92;
+  var userCpu = (scoreCpu(pc.cpu) || {}).score;
+  if (userCpu == null) userCpu = 100;
+
+  var minGpu = min.gpu ? scoreGpu(min.gpu) : null;
+  var recGpu = rec.gpu ? scoreGpu(rec.gpu) : null;
+  var minCpu = min.cpu ? scoreCpu(min.cpu) : null;
+  var recCpu = rec.cpu ? scoreCpu(rec.cpu) : null;
+
+  var gpuRatioMin = minGpu ? userGpu / minGpu.score : null;
+  var gpuRatioRec = recGpu ? userGpu / recGpu.score : null;
+  var cpuRatioMin = minCpu ? userCpu / minCpu.score : null;
+  var cpuRatioRec = recCpu ? userCpu / recCpu.score : null;
+  var ramRatioMin = min.ramGb ? pc.ramGb / min.ramGb : null;
+  var ramRatioRec = rec.ramGb ? pc.ramGb / rec.ramGb : null;
+  var vramRatioMin = min.vramGb ? pc.vramGb / min.vramGb : null;
+  var vramRatioRec = rec.vramGb ? pc.vramGb / rec.vramGb : null;
+
+  // --- FPS estimado -------------------------------------------------------
+  // Premissa declarada na UI: requisito recomendado ≈ 60 FPS em 1080p alto;
+  // mínimo ≈ 30 FPS em 1080p baixo. Escala pela força relativa da GPU.
+  var gpuUnknown = !minGpu && !recGpu;
+  var cpuUnknown = !minCpu && !recCpu;
+
+  var fps1080;
+  if (gpuRatioRec !== null) fps1080 = 60 * Math.pow(gpuRatioRec, 0.9);
+  else if (gpuRatioMin !== null) fps1080 = 32 * Math.pow(gpuRatioMin, 0.85);
+  else if ((min.ramGb == null ? 99 : min.ramGb) <= 4) fps1080 = 120;
+  else if ((min.ramGb == null ? 99 : min.ramGb) <= 8) fps1080 = 75;
+  else fps1080 = 45;
+  if (vramRatioRec !== null && vramRatioRec < 1) fps1080 *= 0.82 + 0.18 * vramRatioRec;
+  if (vramRatioMin !== null && vramRatioMin < 1) fps1080 *= 0.8;
+  if (cpuRatioMin !== null && cpuRatioMin < 1) fps1080 *= 0.75 + 0.25 * cpuRatioMin;
+  if (ramRatioMin !== null && ramRatioMin < 1) fps1080 *= 0.85;
+  fps1080 = clamp(fps1080, 6, 240);
+
+  function presetFor(fps, res){
+    if (fps >= 100) return res === '1080p' ? 'alto/ultra' : 'ultra';
+    if (fps >= 55) return 'alto';
+    if (fps >= 38) return 'médio';
+    if (fps >= 26) return 'baixo/médio';
+    return 'baixo';
+  }
+  function fpsRow(resolution, mult){
+    var mid = clamp(fps1080 * mult, 5, 300);
+    return {
+      resolution: resolution,
+      low: Math.max(5, Math.round(mid * 0.82)),
+      high: Math.min(300, Math.round(mid * 1.18)),
+      preset: presetFor(mid, resolution)
+    };
+  }
+  var fps = [fpsRow('720p', 1.55), fpsRow('900p', 1.27), fpsRow('1080p', 1)];
+
+  // --- FPS com tudo no mínimo ---------------------------------------------
+  var suggestedPreset = presetFor(fps1080, '1080p');
+  var lowGain =
+    (suggestedPreset === 'alto/ultra' || suggestedPreset === 'ultra') ? 1.5
+    : suggestedPreset === 'alto' ? 1.45
+    : suggestedPreset === 'médio' ? 1.35
+    : suggestedPreset === 'baixo/médio' ? 1.2
+    : 1.08;
+  var minBased = gpuRatioMin !== null ? 30 * Math.pow(gpuRatioMin, 0.85) : 0;
+  if (vramRatioMin !== null && vramRatioMin < 1) minBased *= 0.9;
+  if (cpuRatioMin !== null && cpuRatioMin < 1) minBased *= 0.8 + 0.2 * cpuRatioMin;
+  var fpsLow1080 = clamp(
+    Math.max(fps1080 * lowGain, Math.min(minBased, fps1080 * 1.75)), 6, 280);
+  function minLabel(low, high){
+    return low >= 45 ? 'FOLGA'
+      : low >= 30 ? 'JOGÁVEL'
+      : high >= 30 ? 'NO LIMITE'
+      : 'SOFRIDO';
+  }
+  var fpsMinimum = [['1080p',1],['900p',1.25],['720p',1.5]].map(function(pair){
+    var mid = clamp(fpsLow1080 * pair[1], 5, 300);
+    var low = Math.max(5, Math.round(mid * 0.82));
+    var high = Math.min(300, Math.round(mid * 1.18));
+    return { resolution: pair[0], low: low, high: high, label: minLabel(low, high) };
+  });
+  var bestMinimum = null;
+  for (var bi=0; bi<fpsMinimum.length; bi++)
+    if (fpsMinimum[bi].low >= 30){ bestMinimum = fpsMinimum[bi]; break; }
+  var fpsMinimumNote = bestMinimum
+    ? 'Com tudo no baixo em ' + bestMinimum.resolution + ', a estimativa é ' +
+      bestMinimum.low + '–' + bestMinimum.high +
+      ' FPS — jogável mesmo no modo sobrevivência.'
+    : ((fpsMinimum[2] && fpsMinimum[2].high) || 0) >= 30
+      ? 'Só em 720p com tudo no mínimo a estimativa encosta nos 30 FPS nas cenas leves — na prática, sofrido.'
+      : 'Nem em 720p com tudo no mínimo a estimativa chega aos 30 FPS. Esse aqui espera o upgrade.';
+
+  // --- Veredito -----------------------------------------------------------
+  var gMin = gpuRatioMin !== null ? gpuRatioMin
+    : (gpuRatioRec !== null ? gpuRatioRec * 1.6 : (gpuUnknown ? 2.2 : 1));
+  var gRec = gpuRatioRec !== null ? gpuRatioRec : (gpuUnknown ? 1.5 : gMin / 1.6);
+  var cMin = cpuRatioMin !== null ? cpuRatioMin : (cpuUnknown ? 1.8 : 1.2);
+  var rMin = ramRatioMin !== null ? ramRatioMin : 1.2;
+  var vMin = vramRatioMin !== null ? vramRatioMin : 1.2;
+  var vRec = vramRatioRec !== null ? vramRatioRec : vMin;
+
+  var verdict;
+  if (gMin < 0.8 || cMin < 0.7 || rMin < 0.75 || fps1080 < 18) verdict = 'NEM TENTA';
+  else if (gMin < 1.18 || vMin < 1 || fps1080 < 34) verdict = 'RODA NO SUFOCO';
+  else if (gRec >= 1.28 && vRec >= 1 && fps1080 >= 72) verdict = 'RODA LISO';
+  else verdict = 'RODA BEM';
+
+  var verdictLines = {
+    'RODA LISO': 'Seu PC passa do recomendado com folga. Instala e joga sem pensar em configuração.',
+    'RODA BEM': 'Roda bem com os ajustes da receita abaixo. Nada de sofrimento.',
+    'RODA NO SUFOCO': 'Dá para jogar, mas no limite: resolução menor, preset baixo e paciência com quedas de FPS.',
+    'NEM TENTA': 'Abaixo do mínimo com folga. Melhor guardar para depois do upgrade.'
+  };
+
+  // Score 0-100 do conjunto (GPU manda, VRAM e CPU pesam, RAM fecha).
+  function part(ratio){ return clamp(ratio, 0, 1.6) / 1.6; }
+  var cpuCand = cpuRatioRec !== null ? cpuRatioRec : (cpuUnknown ? 1.4 : cMin / 1.5);
+  var ramCand = ramRatioRec !== null ? ramRatioRec : (ramRatioMin === null ? 1.4 : rMin / 1.4);
+  var vramCand = vramRatioRec !== null ? vramRatioRec : (vramRatioMin === null ? 1.4 : vRec);
+  var score = Math.round(100 * (0.5 * part(gRec) + 0.2 * part(vramCand) +
+                                0.2 * part(cpuCand) + 0.1 * part(ramCand)));
+
+  // --- Gargalo ------------------------------------------------------------
+  var candidates = [
+    { key:'gpu', label:'placa de vídeo', ratio:gRec },
+    { key:'vram', label:'VRAM', ratio:vramCand },
+    { key:'cpu', label:'processador', ratio:cpuCand },
+    { key:'ram', label:'memória RAM', ratio:ramCand }
+  ];
+  var worst = candidates.slice().sort(function(a,b){ return a.ratio - b.ratio; })[0];
+  var bottleneck = (worst && worst.ratio < 0.92 && verdict !== 'RODA LISO')
+    ? 'Gargalo: ' + worst.label + ' — é a peça que segura o desempenho aqui.'
+    : null;
+
+  // --- Componentes --------------------------------------------------------
+  function noteFor(status, below, atMin, ok, plenty){
+    return status === 'abaixo' ? below
+      : status === 'minimo' ? atMin
+      : status === 'ok' ? ok
+      : status === 'sobra' ? plenty
+      : 'A Steam não informa esse requisito para este jogo.';
+  }
+  var gpuStatus = statusFor(gpuRatioMin, gpuRatioRec);
+  var cpuStatus = statusFor(cpuRatioMin, cpuRatioRec);
+  var components = [
+    {
+      key:'gpu', label:'PLACA DE VÍDEO // GPU', yours: pc.gpu,
+      minimum: min.gpu, recommended: rec.gpu,
+      fill: gpuUnknown ? 1.05 : fillFor(gpuRatioMin, gpuRatioRec),
+      status: gpuUnknown ? 'sobra' : gpuStatus,
+      note: gpuUnknown
+        ? 'A Steam não pede uma placa específica aqui — requisito leve/genérico, a sua passa com folga.'
+        : noteFor(gpuStatus,
+            'Abaixo do mínimo oficial — o jogo pode nem abrir direito.',
+            'No nível do mínimo: jogável com preset baixo e resolução menor.',
+            'Perto do recomendado: boa experiência em 1080p.',
+            'Acima do recomendado: folga de sobra.')
+    },
+    {
+      key:'vram', label:'MEMÓRIA DE VÍDEO // VRAM', yours: pc.vramGb + ' GB',
+      minimum: min.vramGb ? min.vramGb + ' GB' : null,
+      recommended: rec.vramGb ? rec.vramGb + ' GB' : null,
+      fill: fillFor(vramRatioMin, vramRatioRec),
+      status: statusFor(vramRatioMin, vramRatioRec),
+      note: noteFor(statusFor(vramRatioMin, vramRatioRec),
+        'VRAM abaixo do mínimo: texturas no mínimo e engasgos prováveis.',
+        'VRAM no limite: segure as texturas para não estourar.',
+        'VRAM suficiente para as texturas recomendadas.',
+        'VRAM de sobra para texturas altas.')
+    },
+    {
+      key:'cpu', label:'PROCESSADOR // CPU', yours: pc.cpu,
+      minimum: min.cpu, recommended: rec.cpu,
+      fill: cpuUnknown ? 1.05 : fillFor(cpuRatioMin, cpuRatioRec),
+      status: cpuUnknown ? 'sobra' : cpuStatus,
+      note: cpuUnknown
+        ? 'A Steam não pede um processador específico aqui — requisito leve/genérico, o seu passa com folga.'
+        : noteFor(cpuStatus,
+            'Processador abaixo do mínimo — quedas de FPS em cenas pesadas.',
+            'Processador no nível do mínimo.',
+            'Processador tranquilo para este jogo.',
+            'Processador com folga — não é ele o problema.')
+    },
+    {
+      key:'ram', label:'MEMÓRIA // RAM', yours: pc.ramGb + ' GB',
+      minimum: min.ramGb ? min.ramGb + ' GB' : null,
+      recommended: rec.ramGb ? rec.ramGb + ' GB' : null,
+      fill: fillFor(ramRatioMin, ramRatioRec),
+      status: statusFor(ramRatioMin, ramRatioRec),
+      note: noteFor(statusFor(ramRatioMin, ramRatioRec),
+        'RAM abaixo do mínimo: feche tudo antes de jogar, e ainda assim pode travar.',
+        'RAM no limite: feche navegador e outros programas.',
+        'RAM suficiente.',
+        'RAM de sobra.')
+    }
+  ];
+
+  // --- Receita ------------------------------------------------------------
+  var bestRes = (verdict === 'RODA LISO' || verdict === 'RODA BEM')
+      ? '1920×1080 (1080p)'
+      : verdict === 'RODA NO SUFOCO'
+        ? '1600×900 (900p) ou 1280×720 (720p)'
+        : '—';
+  var texture = vRec >= 1 ? 'alta' : vMin >= 1 ? 'média' : 'baixa (obrigatório pela VRAM)';
+  var shadows = verdict === 'RODA LISO' ? 'alto'
+    : verdict === 'RODA BEM' ? 'médio' : 'baixo/desligado';
+  var upscaling = verdict === 'RODA LISO' ? 'não precisa'
+    : verdict === 'RODA BEM' ? 'FSR em qualidade, se quiser FPS extra'
+    : 'FSR em desempenho/balanceado (se o jogo tiver)';
+  var fpsCap = fps1080 >= 90 ? 'sem limite (ou 120)'
+    : fps1080 >= 50 ? '60' : fps1080 >= 32 ? '40–45' : '30';
+  var recipe = verdict === 'NEM TENTA'
+    ? [
+        { label:'RESOLUÇÃO', value:'nem em 720p fica jogável' },
+        { label:'PRESET', value:'baixo em tudo, e ainda assim sofre' },
+        { label:'DICA', value:'guarde na lista para depois do upgrade de GPU' }
+      ]
+    : [
+        { label:'RESOLUÇÃO', value:bestRes },
+        { label:'PRESET GERAL', value:presetFor(fps1080, '1080p') },
+        { label:'TEXTURAS', value:texture },
+        { label:'SOMBRAS', value:shadows },
+        { label:'UPSCALING', value:upscaling },
+        { label:'LIMITE DE FPS', value:fpsCap }
+      ];
+
+  // --- Controle -----------------------------------------------------------
+  var isPlayStation = normalize(pc.controller).indexOf('playstation') !== -1;
+  var controller;
+  if (args.controllerLevel === 'total'){
+    controller = { level:'total', title:'Suporte total a controle',
+      advice: isPlayStation
+        ? 'Joga direto no controle de PlayStation. Se os ícones na tela forem de Xbox, ative o Steam Input para traduzir os botões.'
+        : 'Suporte completo a controle, sem gambiarra.' };
+  } else if (args.controllerLevel === 'parcial'){
+    controller = { level:'parcial', title:'Suporte parcial a controle',
+      advice: isPlayStation
+        ? 'Funciona no controle, mas alguns menus podem pedir mouse/teclado. Ative o Steam Input para o PlayStation ser reconhecido sem briga.'
+        : 'Funciona no controle, mas alguns menus podem pedir mouse/teclado.' };
+  } else {
+    controller = { level:'nenhum', title:'Sem suporte nativo a controle',
+      advice: isPlayStation
+        ? 'A Steam não lista suporte a controle. O Steam Input mapeia o PlayStation como teclado/mouse, mas pode ser dor de cabeça.'
+        : 'A Steam não lista suporte a controle; o Steam Input pode mapear, com ressalvas.' };
+  }
+
+  // --- Confiança ----------------------------------------------------------
+  var matchedCount = [minGpu, recGpu, minCpu, recCpu]
+    .filter(function(x){ return x && x.matched; }).length;
+  var hasRec = Boolean(rec.gpu || rec.cpu);
+  var confidence = (matchedCount >= 3 && hasRec) ? 'alta'
+    : matchedCount >= 1 ? 'média' : 'baixa';
+  var confidenceNote = confidence === 'alta'
+    ? 'Requisitos mínimo e recomendado reconhecidos peça por peça.'
+    : confidence === 'média'
+      ? 'Parte dos requisitos foi estimada por aproximação de modelo.'
+      : 'A Steam informa poucos requisitos; trate o FPS como chute educado.';
+
+  return {
+    appid: args.appid,
+    name: args.name,
+    developer: args.developer,
+    releaseDate: args.releaseDate,
+    genres: args.genres,
+    metascore: args.metascore,
+    price: args.price,
+    coverUrl: args.coverUrl,
+    verdict: verdict,
+    verdictLine: verdictLines[verdict],
+    score: score,
+    bottleneck: bottleneck,
+    confidence: confidence,
+    confidenceNote: confidenceNote,
+    fps: fps,
+    fpsMinimum: fpsMinimum,
+    fpsMinimumNote: fpsMinimumNote,
+    components: components,
+    recipe: recipe,
+    controller: controller,
+    storageGb: rec.storageGb != null ? rec.storageGb : min.storageGb,
+    directx: rec.directx != null ? rec.directx : min.directx,
+    sourceNote: 'Requisitos oficiais da página do jogo na Steam. FPS é estimativa: recomendado ≈ 60 FPS em 1080p alto, escalado pela força da sua GPU.',
+    analyzedAt: new Date().toISOString()
+  };
+}
+
+
+function vramForGpuName(name){
+  for (var i=0;i<GPU_OPTIONS.length;i++)
+    if (GPU_OPTIONS[i].name === name) return GPU_OPTIONS[i].vramGb;
+  var m = String(name || '').match(/(\d+)\s*GB/i);
+  if (m) return Number(m[1]);
+  return DEFAULT_PC.vramGb;
+}
+function normalizePc(raw){
+  if (!raw || typeof raw !== 'object') return Object.assign({}, DEFAULT_PC);
+  var gpu = raw.gpu || DEFAULT_PC.gpu;
+  var cpu = raw.cpu || DEFAULT_PC.cpu;
+  var vramGb = Number(raw.vramGb);
+  if (!(vramGb >= 1 && vramGb <= 64)) vramGb = vramForGpuName(gpu);
+  var ramGb = Number(raw.ramGb != null ? raw.ramGb : raw.ram);
+  if (!(ramGb >= 2 && ramGb <= 256)) ramGb = DEFAULT_PC.ramGb;
+  var controller = ['PlayStation','Xbox','Teclado e mouse'].indexOf(raw.controller) !== -1
+    ? raw.controller : DEFAULT_PC.controller;
+  return { gpu:gpu, vramGb:vramGb, cpu:cpu, ramGb:ramGb, controller:controller };
+}
+var pendingCallbacks = {};
+var callbackSeq = 0;
+window.__nativeCallback = function(id, payload){
+  var entry = pendingCallbacks[id];
+  if (!entry) return;
+  delete pendingCallbacks[id];
+  clearTimeout(entry.timer);
+  try {
+    var parsed = JSON.parse(payload);
+    if (parsed.ok) entry.resolve(parsed.data);
+    else entry.reject(new Error(parsed.error || 'Erro de rede'));
+  } catch(e){ entry.reject(new Error('Resposta inválida da Steam')); }
+};
+function fetchSteam(url){
+  return new Promise(function(resolve, reject){
+    if (window.Android && Android.fetchJson){
+      var id = 'cb' + (++callbackSeq);
+      var timer = setTimeout(function(){
+        delete pendingCallbacks[id];
+        reject(new Error('A Steam demorou demais para responder. Confira sua internet e tente de novo.'));
+      }, 25000);
+      pendingCallbacks[id] = { resolve:resolve, reject:reject, timer:timer };
+      try { Android.fetchJson(url, id); }
+      catch(e){ clearTimeout(timer); delete pendingCallbacks[id]; reject(e); }
+    } else if (window.fetch){
+      fetch(url).then(function(r){
+        if (!r.ok) throw new Error('A Steam respondeu HTTP ' + r.status);
+        return r.json();
+      }).then(resolve, function(){
+        reject(new Error('Sem conexão com a Steam. Confira sua internet e tente de novo.'));
+      });
+    } else {
+      reject(new Error('Sem conexão com a Steam.'));
+    }
+  });
+}
+function formatPrice(finalCents, currency){
+  try {
+    return (finalCents / 100).toLocaleString('pt-BR', {
+      style:'currency', currency: currency || 'BRL' });
+  } catch(e){
+    return 'R$ ' + (finalCents / 100).toFixed(2).replace('.', ',');
+  }
+}
+
+
+/* ============================================================
+   Roda no meu PC? v2.0 — paridade com a versão Muse congelada.
+   Catálogo calibrado (catalog.js, 105 jogos) + busca Steam.
+   Specs padrão NEUTRAS para quem instala; quem já tem rodaSpecs
+   salvo (instalação por cima) mantém o PC dele.
+   ============================================================ */
+var APP_VERSION = '2.0';
+var DEFAULT_PC = { gpu:'GTX 1660 Super', vramGb:6, cpu:'i5-12400F', ramGb:16, controller:'Teclado e mouse' };
+
+var pc = normalizePc(loadJSON('rodaSpecs', null));
+saveJSON('rodaSpecs', pc);
+var simPc = Object.assign({}, pc);
+
+var CATALOG_BY_APPID = {};
+CATALOG.forEach(function(g){ CATALOG_BY_APPID[g.appid] = g; });
+
+var VERDICT_COLOR = {
+  'RODA LISO':'var(--good)', 'RODA BEM':'var(--accent)',
+  'RODA NO SUFOCO':'var(--warn)', 'NEM TENTA':'var(--bad)',
+  'SEM REQUISITOS':'var(--dim)', 'NÃO É JOGO':'var(--dim)'
+};
+var VERDICT_LINES = {
+  'RODA LISO':'Seu PC passa do recomendado com folga. Instala e joga sem pensar em configuração.',
+  'RODA BEM':'Roda bem com os ajustes da receita abaixo. Nada de sofrimento.',
+  'RODA NO SUFOCO':'Dá para jogar, mas no limite: resolução menor, preset baixo e paciência com quedas de FPS.',
+  'NEM TENTA':'Abaixo do mínimo com folga. Melhor guardar para depois do upgrade.',
+  'SEM REQUISITOS':'A Steam não publica requisitos de PC para este item, então não há base honesta para estimar FPS.',
+  'NÃO É JOGO':'Este item da Steam não é um jogo (DLC, trilha sonora, vídeo ou similar), então não faz sentido gerar laudo de desempenho.'
+};
+var STATUS_CLASS = { abaixo:'on-bad', minimo:'on-warn', ok:'on-ok', sobra:'on-good', desconhecido:'on-ok' };
+var STATUS_LABEL = { abaixo:'ABAIXO DO MÍNIMO', minimo:'NO MÍNIMO', ok:'OK', sobra:'SOBRA', desconhecido:'SEM DADO' };
+var STATUS_COLOR = { abaixo:'var(--bad)', minimo:'var(--warn)', ok:'var(--accent)', sobra:'var(--good)', desconhecido:'var(--dim)' };
+
+function verdictFromMid(mid){
+  if (mid >= 78) return 'RODA LISO';
+  if (mid >= 43) return 'RODA BEM';
+  if (mid >= 24) return 'RODA NO SUFOCO';
+  return 'NEM TENTA';
+}
+function gpuScoreOf(name){
+  var s = scoreGpu(name || '');
+  return s ? s.score : 92;
+}
+function cpuScoreOf(name){
+  var s = scoreCpu(name || '');
+  return s ? s.score : 100;
+}
+
+/* ---------- catálogo: âncora mais próxima, escalada p/ o PC ---------- */
+function scaledAnchor(game, pcObj){
+  var userScore = gpuScoreOf(pcObj.gpu);
+  var keys = Object.keys(CATALOG_ANCHORS);
+  var bestKey = keys[0], bestDist = Infinity;
+  keys.forEach(function(k){
+    var d = Math.abs(Math.log(userScore / CATALOG_ANCHORS[k].gpuScore));
+    if (d < bestDist){ bestDist = d; bestKey = k; }
+  });
+  var ref = CATALOG_ANCHORS[bestKey];
+  var a = game.anchors[bestKey];
+  var exact = pcObj.gpu === ref.gpu && Number(pcObj.vramGb) === ref.vramGb &&
+              cpuScoreOf(pcObj.cpu) === 100 && Number(pcObj.ramGb) >= 16;
+  var factor = 1;
+  if (!exact){
+    factor = userScore / ref.gpuScore;
+    // VRAM diferente da âncora: penalidade/bônus contidos.
+    var vramRatio = Number(pcObj.vramGb) / ref.vramGb;
+    factor *= clamp(0.9 + 0.1 * vramRatio, 0.8, 1.06);
+    if (Number(pcObj.vramGb) <= 4 && ref.vramGb >= 8) factor *= 0.92;
+    // CPU/RAM diferentes da config de referência (i5-12400F / 16GB).
+    var cpuRatio = cpuScoreOf(pcObj.cpu) / 100;
+    factor *= cpuRatio < 1 ? (0.8 + 0.2 * cpuRatio) : Math.min(1.05, 1 + 0.05 * (cpuRatio - 1));
+    if (Number(pcObj.ramGb) < 16) factor *= Number(pcObj.ramGb) >= 8 ? 0.94 : 0.86;
+  }
+  function sc(v){ return v === 0 ? 0 : Math.max(1, Math.min(300, Math.round(v * factor))); }
+  var medLow = sc(a.fps1080MediumLow), medHigh = sc(a.fps1080MediumHigh);
+  var low = sc(a.fps1080Low), high = sc(a.fps1080High);
+  var evidence = a.evidence;
+  if (!exact && evidence === 'MEDIDO') evidence = 'CALIBRADO';
+  return {
+    anchorKey: bestKey, anchorGpu: ref.gpu, exact: exact, factor: factor,
+    fps1080MediumLow: medLow, fps1080MediumHigh: medHigh,
+    fps1080Low: low, fps1080High: high,
+    mediumVerdict: exact ? a.mediumVerdict : verdictFromMid((medLow + medHigh) / 2),
+    verdict: exact ? a.verdict : verdictFromMid((low + high) / 2),
+    preset: a.preset,
+    score: exact ? a.score
+      : clamp(Math.round(a.score + 22 * (Math.log(factor) / Math.log(2))), 3, 99),
+    vramWarning: (a.vramWarning && Number(pcObj.vramGb) <= 8) ? a.vramWarning : null,
+    evidence: evidence, confidence: a.confidence,
+    sourceName: a.sourceName, sourceUrl: a.sourceUrl,
+    derived: !!a.derived
+  };
+}
+
+/* ---------- escada de presets (Mínimo..Ultra) em 900p/1080p ---------- */
+var PRESETS = [
+  { key:'minimo', label:'Mínimo', factor:1.5 },
+  { key:'baixo',  label:'Baixo',  factor:1.27 },
+  { key:'medio',  label:'Médio',  factor:1 },
+  { key:'alto',   label:'Alto',   factor:0.88 },
+  { key:'ultra',  label:'Ultra',  factor:0.70 }
+];
+function presetKeyOf(preset){
+  var p = normalize(preset || '');
+  if (p.indexOf('ultra') !== -1 || p.indexOf('maximo') !== -1 || p.indexOf('máximo') !== -1) return 'ultra';
+  if (p.indexOf('alto') !== -1) return 'alto';
+  if (p.indexOf('medio') !== -1 || p.indexOf('médio') !== -1) return p.indexOf('baixo') !== -1 ? 'baixo' : 'medio';
+  if (p.indexOf('baixo') !== -1) return 'baixo';
+  return null;
+}
+function fpsLadder(medLow, medHigh, suggestedPreset, suggLow, suggHigh){
+  var mid = (medLow + medHigh) / 2;
+  var suggKey = presetKeyOf(suggestedPreset);
+  return PRESETS.map(function(p){
+    var low, high;
+    if (p.key === 'medio'){ low = medLow; high = medHigh; }
+    else if (p.key === suggKey && suggLow != null){ low = suggLow; high = suggHigh; }
+    else {
+      var m = mid * p.factor;
+      low = m === 0 ? 0 : Math.max(1, Math.round(m * 0.84));
+      high = m === 0 ? 0 : Math.min(300, Math.round(m * 1.16));
+    }
+    return {
+      key:p.key, label:p.label,
+      fps1080:{ low:low, high:high },
+      fps900:{ low: low === 0 ? 0 : Math.round(low * 1.27),
+               high: high === 0 ? 0 : Math.min(300, Math.round(high * 1.27)) }
+    };
+  });
+}
+function ladderFromSuggested(suggLow, suggHigh, suggestedPreset){
+  var p = normalize(suggestedPreset || '');
+  var factor = p.indexOf('ultra') !== -1 ? 0.83
+    : p.indexOf('alto') !== -1 ? 0.88
+    : p.indexOf('baixo') !== -1 && p.indexOf('medio') === -1 && p.indexOf('médio') === -1 ? 1.27
+    : (p.indexOf('baixo') !== -1) ? 1.13 : 1;
+  var mid = ((suggLow + suggHigh) / 2) / factor;
+  return fpsLadder(Math.round(mid * 0.84), Math.round(mid * 1.16),
+                   suggestedPreset, suggLow, suggHigh);
+}
+
+/* ---------- montar laudo ---------- */
+function recipeFor(verdict, preset, pcObj){
+  if (verdict === 'NEM TENTA') return [
+    { label:'RESOLUÇÃO', value:'nem em 720p fica jogável' },
+    { label:'PRESET', value:'baixo em tudo, e ainda assim sofre' },
+    { label:'DICA', value:'guarde na lista para depois do upgrade de GPU' }
+  ];
+  return [
+    { label:'RESOLUÇÃO', value:(verdict === 'RODA LISO' || verdict === 'RODA BEM')
+        ? '1920×1080 (1080p)' : '1600×900 (900p) ou 1280×720 (720p)' },
+    { label:'PRESET GERAL', value:preset || 'médio' },
+    { label:'TEXTURAS', value:Number(pcObj.vramGb) >= 8 ? 'alta' : Number(pcObj.vramGb) >= 6 ? 'média' : 'baixa (obrigatório pela VRAM)' },
+    { label:'SOMBRAS', value:verdict === 'RODA LISO' ? 'alto' : verdict === 'RODA BEM' ? 'médio' : 'baixo/desligado' },
+    { label:'UPSCALING', value:verdict === 'RODA LISO' ? 'não precisa'
+        : verdict === 'RODA BEM' ? 'FSR em qualidade, se quiser FPS extra'
+        : 'FSR em desempenho/balanceado (se o jogo tiver)' },
+    { label:'LIMITE DE FPS', value:verdict === 'RODA LISO' ? 'sem limite (ou 120)'
+        : verdict === 'RODA BEM' ? '60' : '40–45' }
+  ];
+}
+function catalogComponents(game, pcObj, scaled){
+  function st(ratio){ return ratio < 0.8 ? 'abaixo' : ratio < 1 ? 'minimo' : ratio < 1.3 ? 'ok' : 'sobra'; }
+  var gpuRatio = gpuScoreOf(pcObj.gpu) / CATALOG_ANCHORS[scaled.anchorKey].gpuScore;
+  var cpuRatio = cpuScoreOf(pcObj.cpu) / 100;
+  var ramRatio = Number(pcObj.ramGb) / 16;
+  var vramRatio = Number(pcObj.vramGb) / CATALOG_ANCHORS[scaled.anchorKey].vramGb;
+  return [
+    { key:'gpu', label:'PLACA DE VÍDEO // GPU', yours:pcObj.gpu,
+      minimum:'referência calibrada: ' + scaled.anchorGpu, recommended:null,
+      fill:clamp(gpuRatio, 0.04, 1.15), status:st(gpuRatio),
+      note: scaled.exact
+        ? 'Sua placa é exatamente a âncora calibrada deste jogo no catálogo.'
+        : 'FPS escalado da âncora ' + scaled.anchorGpu + ' pela força relativa da sua placa.' },
+    { key:'vram', label:'MEMÓRIA DE VÍDEO // VRAM', yours:pcObj.vramGb + ' GB',
+      minimum:'referência: ' + CATALOG_ANCHORS[scaled.anchorKey].vramGb + ' GB', recommended:null,
+      fill:clamp(vramRatio, 0.04, 1.15), status:st(vramRatio),
+      note: scaled.vramWarning || 'Sem alerta de VRAM para a sua placa neste jogo.' },
+    { key:'cpu', label:'PROCESSADOR // CPU', yours:pcObj.cpu,
+      minimum:'referência calibrada: i5-12400F', recommended:null,
+      fill:clamp(cpuRatio, 0.04, 1.15), status:st(cpuRatio),
+      note:'O catálogo foi calibrado com i5-12400F; CPU mais fraca derruba o FPS em cenas pesadas.' },
+    { key:'ram', label:'MEMÓRIA // RAM', yours:pcObj.ramGb + ' GB',
+      minimum:'referência: 16 GB', recommended:null,
+      fill:clamp(ramRatio, 0.04, 1.15), status:st(ramRatio),
+      note: Number(pcObj.ramGb) >= 16 ? 'RAM suficiente.' : 'Abaixo dos 16 GB da referência: feche outros programas.' }
+  ];
+}
+function detailsToArgs(appid, game, pcObj){
+  var reqs = (game.pc_requirements && !Array.isArray(game.pc_requirements)) ? game.pc_requirements : {};
+  var categoryIds = {};
+  (game.categories || []).forEach(function(c){ categoryIds[c.id] = true; });
+  return {
+    appid:appid, name:game.name,
+    developer:(game.developers && game.developers[0]) || null,
+    releaseDate:(game.release_date && game.release_date.date) || null,
+    genres:(game.genres || []).map(function(g){ return g.description; }).slice(0, 3),
+    metascore:(game.metacritic && game.metacritic.score) || null,
+    price:game.is_free ? 'Grátis' : ((game.price_overview && game.price_overview.final_formatted) || null),
+    coverUrl:game.header_image || null,
+    controllerLevel:(categoryIds[28] || game.controller_support === 'full') ? 'total'
+      : (categoryIds[18] || game.controller_support === 'partial') ? 'parcial' : 'nenhum',
+    min:parseRequirements(reqs.minimum), rec:parseRequirements(reqs.recommended),
+    hasRequirements: !!(reqs.minimum || reqs.recommended),
+    pc:pcObj
+  };
+}
+function buildCatalogAnalysis(game, pcObj, details){
+  var scaled = scaledAnchor(game, pcObj);
+  var base = null;
+  if (details && details.hasRequirements) base = buildAnalysis(details);
+  var a = {
+    appid:game.appid, name:game.name, catalog:true, heavy:game.heavy,
+    developer:game.studio, releaseDate:String(game.releaseYear),
+    genres:game.genres, metascore:game.metascore,
+    price:details ? details.price : null,
+    coverUrl:game.coverUrl,
+    verdict:scaled.verdict, mediumVerdict:scaled.mediumVerdict,
+    verdictLine:VERDICT_LINES[scaled.verdict],
+    score:scaled.score,
+    evidence:scaled.evidence, confidence:scaled.confidence,
+    confidenceNote: scaled.derived
+      ? 'Sem âncora direta nesta placa: estimativa escalada da âncora mais próxima (' +
+        scaled.anchorGpu + '), sem fonte nova.'
+      : scaled.exact
+        ? 'Âncora real do catálogo congelado para a sua placa (' + scaled.anchorGpu + ').'
+        : 'Escalado da âncora ' + scaled.anchorGpu + ' pela força relativa da sua GPU/VRAM/CPU.',
+    sourceName:scaled.sourceName, sourceUrl:scaled.sourceUrl,
+    preset:scaled.preset, vramWarning:scaled.vramWarning,
+    ladder:fpsLadder(scaled.fps1080MediumLow, scaled.fps1080MediumHigh,
+                     scaled.preset, scaled.fps1080Low, scaled.fps1080High),
+    components: base ? base.components : catalogComponents(game, pcObj, scaled),
+    recipe: base ? base.recipe : recipeFor(scaled.verdict, scaled.preset, pcObj),
+    controller: base ? base.controller
+      : { level:'desconhecido', title:'Controle: confirme na Steam',
+          advice:'Sem conexão com a Steam agora para confirmar o suporte a controle deste jogo.' },
+    bottleneck: scaled.vramWarning
+      || ((scaled.verdict === 'RODA NO SUFOCO' || scaled.verdict === 'NEM TENTA')
+          ? 'Gargalo: placa de vídeo/VRAM — é o que segura o desempenho aqui.' : null),
+    storageGb: base ? base.storageGb : null,
+    directx: base ? base.directx : null,
+    analyzedAt:new Date().toISOString()
+  };
+  return a;
+}
+function buildSteamAnalysis(args){
+  var a = buildAnalysis(args);
+  var sugg = null;
+  (a.fps || []).forEach(function(f){ if (f.resolution === '1080p') sugg = f; });
+  a.catalog = false;
+  a.evidence = 'ESTIMADO';
+  a.sourceName = 'Requisitos oficiais da Steam';
+  a.sourceUrl = 'https://store.steampowered.com/app/' + args.appid;
+  a.preset = sugg ? sugg.preset : null;
+  a.vramWarning = null;
+  a.ladder = sugg ? ladderFromSuggested(sugg.low, sugg.high, sugg.preset) : null;
+  return a;
+}
+function specialAnalysis(appid, name, coverUrl, verdict, details){
+  return {
+    appid:appid, name:name, catalog:false, developer:details ? details.developer : null,
+    releaseDate:details ? details.releaseDate : null,
+    genres:details ? details.genres : [], metascore:details ? details.metascore : null,
+    price:details ? details.price : null, coverUrl:coverUrl,
+    verdict:verdict, verdictLine:VERDICT_LINES[verdict], score:null,
+    evidence:'ESTIMADO', confidence:'baixa',
+    confidenceNote:'Sem base de requisitos para estimar FPS com honestidade.',
+    sourceName:'Página do item na Steam',
+    sourceUrl:'https://store.steampowered.com/app/' + appid,
+    preset:null, vramWarning:null, ladder:null, components:[], recipe:[],
+    controller:{ level:'desconhecido', title:'Controle: não se aplica',
+      advice:'Sem laudo de desempenho para este item.' },
+    bottleneck:null, storageGb:null, directx:null,
+    analyzedAt:new Date().toISOString()
+  };
+}
+
+/* ---------- histórico (localStorage rodaHistory) ---------- */
+function historyEntries(){
+  var hist = loadJSON('rodaHistory', []);
+  return Array.isArray(hist) ? hist : [];
+}
+function entryAppid(entry){
+  if (entry && entry.analysis) return entry.analysis.appid;
+  if (entry && entry.game) return entry.game.appid;
+  return null;
+}
+function entryView(entry){
+  if (entry && entry.analysis){
+    var a = entry.analysis;
+    return { appid:a.appid, name:a.name, verdict:a.verdict, score:a.score,
+             coverUrl:a.coverUrl, analyzedAt:a.analyzedAt, legacy:false,
+             pc:entry.pc || null, label:entry.label || 'PC real' };
+  }
+  var g = (entry && entry.game) || {};
+  var e = (entry && entry.estimate) || {};
+  return { appid:g.appid, name:g.name || 'Jogo', verdict:e.verdict || '—',
+           score:null, coverUrl:g.headerImage || null,
+           analyzedAt:entry && entry.when ? new Date(entry.when).toISOString() : null,
+           legacy:true, pc:null, label:'PC real' };
+}
+function pushHistory(analysis, pcSnapshot){
+  var hist = historyEntries().filter(function(h){ return entryAppid(h) !== analysis.appid; });
+  hist.unshift({ analysis:analysis, when:Date.now(),
+                 pc:Object.assign({}, pcSnapshot), label:'PC real' });
+  saveJSON('rodaHistory', hist.slice(0, 60));
+  renderHistory();
+}
+function pcSummary(p){
+  if (!p) return '';
+  return p.gpu + ' ' + p.vramGb + 'GB · ' + p.cpu + ' · ' + p.ramGb + 'GB RAM · ' + p.controller;
+}
+
+/* ---------- contextos de laudo ---------- */
+var contexts = {
+  laudo:{ reportId:'laudoReport', scanningId:'laudoScanning', scanningNameId:'laudoScanningName',
+          errorId:'laudoError', simulation:false, analysis:null, preset:'medio' },
+  roda:{ reportId:'rodaInlineReport', scanningId:null, errorId:null,
+         simulation:false, analysis:null, preset:'medio', inline:true },
+  sim:{ reportId:'simReport', scanningId:'simScanning', scanningNameId:'simScanningName',
+        errorId:'simError', simulation:true, analysis:null, preset:'medio' },
+  simList:{ reportId:'simInlineReport', scanningId:null, errorId:null,
+            simulation:true, analysis:null, preset:'medio', inline:true }
+};
+function ctxPc(ctx){ return ctx.simulation ? simPc : pc; }
+function showCtxError(ctx, msg){
+  if (!ctx.errorId) return;
+  var el = $(ctx.errorId);
+  el.textContent = msg; el.style.display = 'block';
+}
+function hideCtxError(ctx){
+  if (ctx.errorId) $(ctx.errorId).style.display = 'none';
+}
+var analyzing = {};
+function analyzeGame(ctxName, appid, name){
+  var ctx = contexts[ctxName];
+  if (analyzing[ctxName]) return;
+  analyzing[ctxName] = true;
+  hideCtxError(ctx);
+  var pcObj = Object.assign({}, ctxPc(ctx));
+  var catalogGame = CATALOG_BY_APPID[appid] || null;
+  var reportEl = $(ctx.reportId);
+  if (ctx.scanningId){
+    $(ctx.scanningNameId).textContent = name || '';
+    $(ctx.scanningId).style.display = 'block';
+    reportEl.style.display = 'none';
+  }
+  function finish(analysis, save){
+    analyzing[ctxName] = false;
+    if (ctx.scanningId) $(ctx.scanningId).style.display = 'none';
+    ctx.analysis = analysis; ctx.preset = 'medio';
+    renderReport(ctxName);
+    if (save && !ctx.simulation) pushHistory(analysis, pcObj);
+  }
+  function fail(err){
+    analyzing[ctxName] = false;
+    if (ctx.scanningId) $(ctx.scanningId).style.display = 'none';
+    var saved = null;
+    historyEntries().forEach(function(h){
+      if (!saved && h.analysis && h.analysis.appid === appid) saved = h.analysis;
+    });
+    if (saved && !ctx.simulation){
+      ctx.analysis = saved; ctx.preset = 'medio';
+      renderReport(ctxName);
+      showCtxError(ctx, 'A Steam não respondeu agora — mostrando o laudo salvo da consulta anterior.');
+      return;
+    }
+    showCtxError(ctx, err && err.message ? err.message : 'Algo falhou na análise.');
+    if (!ctx.errorId) window.alert(err && err.message ? err.message : 'Algo falhou na análise.');
+  }
+  if (catalogGame){
+    // Laudo do catálogo aparece na hora (funciona offline); a Steam só
+    // enriquece componentes/controle/preço quando responder.
+    var first = buildCatalogAnalysis(catalogGame, pcObj, null);
+    finish(first, true);
+    fetchSteam('https://store.steampowered.com/api/appdetails?appids=' + appid +
+               '&l=brazilian&cc=BR').then(function(data){
+      var entry = data && data[String(appid)];
+      if (!entry || !entry.success || !entry.data) return;
+      var details = detailsToArgs(appid, entry.data, pcObj);
+      var enriched = buildCatalogAnalysis(catalogGame, pcObj, details);
+      if (contexts[ctxName].analysis === first || contexts[ctxName].analysis === enriched){
+        contexts[ctxName].analysis = enriched;
+        renderReport(ctxName);
+        if (!ctx.simulation) pushHistory(enriched, pcObj);
+      }
+    }).catch(function(){ /* mantém o laudo do catálogo */ });
+    return;
+  }
+  var started = Date.now();
+  fetchSteam('https://store.steampowered.com/api/appdetails?appids=' + appid +
+             '&l=brazilian&cc=BR').then(function(data){
+    var entry = data && data[String(appid)];
+    if (!entry || !entry.success || !entry.data)
+      throw new Error('Não encontrei esse jogo na Steam (pode ter saído da loja).');
+    var game = entry.data;
+    var details = detailsToArgs(appid, game, pcObj);
+    var analysis;
+    if (game.type && game.type !== 'game' && game.type !== 'demo')
+      analysis = specialAnalysis(appid, game.name, game.header_image, 'NÃO É JOGO', details);
+    else if (!details.hasRequirements)
+      analysis = specialAnalysis(appid, game.name, game.header_image, 'SEM REQUISITOS', details);
+    else
+      analysis = buildSteamAnalysis(details);
+    var wait = Math.max(0, 700 - (Date.now() - started));
+    setTimeout(function(){ finish(analysis, true); }, wait);
+  }).catch(fail);
+}
+
+/* ---------- render do laudo ---------- */
+function segBarHtml(fill, status){
+  var total = 24;
+  var on = Math.round(Math.min(fill, 1.15) / 1.15 * total);
+  var spans = '';
+  for (var i = 0; i < total; i++)
+    spans += '<span' + (i < on ? ' class="' + STATUS_CLASS[status] + '"' : '') + '></span>';
+  return '<div class="seg-bar" aria-hidden="true">' + spans + '</div>';
+}
+function fpsGaugeSvg(fps, color){
+  var frac = Math.min(fps / 144, 1);
+  var angle = Math.PI * (1 - frac);
+  var cx = 90, cy = 86, r = 68;
+  var needleX = cx + (r - 14) * Math.cos(angle);
+  var needleY = cy - (r - 14) * Math.sin(angle);
+  function arc(f){
+    var a = Math.PI * (1 - f);
+    return (cx + r * Math.cos(a)) + ' ' + (cy - r * Math.sin(a));
+  }
+  var ticks = [30, 60, 90, 120].map(function(tick){
+    var a = Math.PI * (1 - tick / 144);
+    var x1 = cx + (r - 10) * Math.cos(a), y1 = cy - (r - 10) * Math.sin(a);
+    var x2 = cx + (r + 4) * Math.cos(a),  y2 = cy - (r + 4) * Math.sin(a);
+    var tx = cx + (r + 14) * Math.cos(a), ty = cy - (r + 14) * Math.sin(a);
+    return '<g><line x1="' + x1 + '" y1="' + y1 + '" x2="' + x2 + '" y2="' + y2 +
+      '" stroke="var(--dim)" stroke-width="1.5"/>' +
+      '<text x="' + tx + '" y="' + (ty + 3) + '" text-anchor="middle" font-size="9" ' +
+      'fill="var(--dim)" font-family="var(--font-mono)">' + tick + '</text></g>';
+  }).join('');
+  return '<svg viewBox="0 0 180 100" role="img" aria-label="FPS em 1080p: ' + fps + '">' +
+    '<path d="M ' + arc(0) + ' A ' + r + ' ' + r + ' 0 0 1 ' + arc(1) +
+      '" fill="none" stroke="rgba(125,155,181,0.25)" stroke-width="10"/>' +
+    (frac > 0
+      ? '<path d="M ' + arc(0) + ' A ' + r + ' ' + r + ' 0 0 1 ' + arc(frac) +
+        '" fill="none" stroke="' + color + '" stroke-width="10" ' +
+        'style="filter:drop-shadow(0 0 6px ' + color + ')"/>'
+      : '') + ticks +
+    '<line x1="' + cx + '" y1="' + cy + '" x2="' + needleX + '" y2="' + needleY +
+      '" stroke="' + color + '" stroke-width="3" stroke-linecap="round"/>' +
+    '<circle cx="' + cx + '" cy="' + cy + '" r="6" fill="var(--surface)" stroke="' +
+      color + '" stroke-width="2"/></svg>';
+}
+function metaLine(a){
+  return [a.developer, a.releaseDate,
+          (a.genres && a.genres.join(' · ')) || null,
+          a.metascore ? 'Metascore ' + a.metascore : null, a.price]
+    .filter(Boolean).join('  //  ');
+}
+function fpsRangeText(r){
+  if (!r || (r.low === 0 && r.high === 0)) return 'não abre';
+  return r.low + '–' + r.high;
+}
+function renderReport(ctxName){
+  var ctx = contexts[ctxName];
+  var a = ctx.analysis;
+  var el = $(ctx.reportId);
+  if (!a){ el.innerHTML = ''; el.style.display = 'none'; return; }
+  var color = VERDICT_COLOR[a.verdict] || 'var(--accent)';
+  var ladder = a.ladder || [];
+  var current = null;
+  ladder.forEach(function(p){ if (p.key === ctx.preset) current = p; });
+  if (!current && ladder.length) current = ladder[2] || ladder[0];
+  var fpsMid = current ? Math.round((current.fps1080.low + current.fps1080.high) / 2) : 0;
+  var html = '';
+  if (ctx.inline)
+    html += '<div class="close-row"><button type="button" class="btn-outline" data-close-report="' +
+      ctxName + '">Fechar laudo</button></div>';
+  html += '<section aria-label="Laudo de ' + esc(a.name) + '" class="mt-4">';
+  html += '<div class="hud-panel" style="overflow:hidden"><div class="cover-wrap">' +
+    (a.coverUrl
+      ? '<img src="' + esc(a.coverUrl) + '" alt="Capa de ' + esc(a.name) + '" loading="lazy">'
+      : '<div class="cover-nocover">SEM CAPA NA STEAM</div>') +
+    '<div class="cover-fade"></div>' +
+    (ctx.simulation ? '<span class="sim-tag">SIMULAÇÃO</span>' : '') +
+    '<div class="cover-stamp"><span class="verdict-stamp stamp-in" style="color:' +
+      color + '">' + esc(a.verdict) + '</span></div></div>' +
+    '<div class="cover-title-below"><h2 class="game-name">' + esc(a.name) + '</h2>' +
+    '<p class="meta-line">' + esc(metaLine(a)) + '</p></div>' +
+    '<div class="verdict-line"><p>' + esc(a.verdictLine) + '</p></div>' +
+    '<div class="meta-stats">' +
+    '<span class="seal seal-' + esc(a.evidence || 'ESTIMADO') + '">' + esc(a.evidence || 'ESTIMADO') + '</span>' +
+    (a.score != null
+      ? '<span>SCORE DO PC: <strong style="color:' + color + '">' + Math.round(a.score) + '/100</strong></span>'
+      : '<span>SCORE DO PC: <strong>—</strong></span>') +
+    '<span>CONFIANÇA: <strong>' + esc(a.confidence || '—') + '</strong></span>' +
+    (a.preset ? '<span>PRESET SUGERIDO: <strong>' + esc(a.preset) + '</strong></span>' : '') +
+    (a.storageGb != null ? '<span>INSTALAÇÃO: ' + a.storageGb + ' GB</span>' : '') +
+    (a.directx ? '<span>DIRECTX: ' + esc(a.directx) + '</span>' : '') +
+    '</div>' +
+    (a.bottleneck ? '<p class="bottleneck">⚠ ' + esc(a.bottleneck) + '</p>' : '') +
+    '</div>';
+
+  if (ladder.length){
+    html += '<div class="report-grid">' +
+      '<div class="hud-panel panel-pad fps-panel">' +
+      '<h3 class="hud-label">FPS NATIVO // ESCOLHA O PRESET</h3>' +
+      '<div class="preset-row" role="group" aria-label="Preset gráfico">' +
+      ladder.map(function(p){
+        return '<button type="button" class="preset-btn' + (p.key === ctx.preset ? ' active' : '') +
+          '" data-preset="' + p.key + '" data-ctx="' + ctxName + '">' + p.label + '</button>';
+      }).join('') + '</div>' +
+      '<div class="gauge-box">' + fpsGaugeSvg(fpsMid, color) +
+      '<p class="gauge-num"><span class="big" style="color:' + color + '">' +
+        fpsRangeText(current.fps1080) + '</span> ' +
+        '<span class="unit">FPS EM 1080P · ' + esc(current.label.toUpperCase()) + '</span></p></div>' +
+      '<ul class="fps-rows">' +
+      '<li><span class="res">1920×1080 (1080p)</span><span class="val">' +
+        fpsRangeText(current.fps1080) + ' <small>FPS</small></span>' +
+        '<span class="preset">preset ' + esc(current.label.toLowerCase()) + '</span></li>' +
+      '<li><span class="res">1600×900 (900p)</span><span class="val">' +
+        fpsRangeText(current.fps900) + ' <small>FPS</small></span>' +
+        '<span class="preset">preset ' + esc(current.label.toLowerCase()) + '</span></li>' +
+      '</ul>' +
+      '<p class="conf-note">' + esc(a.confidenceNote || '') + '</p></div>';
+  } else {
+    html += '<div class="report-grid"><div class="hud-panel panel-pad fps-panel">' +
+      '<h3 class="hud-label">FPS NATIVO</h3>' +
+      '<p class="conf-note">' + esc(a.confidenceNote || '') + '</p></div>';
+  }
+
+  if (a.components && a.components.length){
+    html += '<div class="hud-panel panel-pad parts-panel">' +
+      '<h3 class="hud-label">PEÇA POR PEÇA // VOCÊ × MÍNIMO × RECOMENDADO</h3>' +
+      '<div class="components">' + a.components.map(function(c){
+        return '<div class="component"><div class="head">' +
+          '<p class="lbl">' + esc(c.label) + '</p>' +
+          '<p class="status" style="color:' + STATUS_COLOR[c.status] + '">' +
+            STATUS_LABEL[c.status] + '</p></div>' +
+          '<p class="yours">Você: ' + esc(c.yours) + '</p>' +
+          '<div class="bar-wrap">' + segBarHtml(c.fill, c.status) +
+          '<span class="min-marker" aria-hidden="true"></span></div>' +
+          '<div class="reqs"><span>MÍN ' + esc(c.minimum || '—') + '</span>' +
+          '<span class="rec">REC ' + esc(c.recommended || '—') + '</span></div>' +
+          '<p class="note">' + esc(c.note) + '</p></div>';
+      }).join('') + '</div></div>';
+  }
+  html += '</div>';
+
+  html += '<div class="bottom-grid">' +
+    '<div class="hud-panel panel-pad">' +
+    '<h3 class="hud-label">RECEITA PRONTA // CONFIGURAÇÃO SUGERIDA</h3>' +
+    (a.recipe && a.recipe.length
+      ? '<dl class="recipe">' + a.recipe.map(function(r){
+          return '<div class="row"><dt>' + esc(r.label) + '</dt><dd>' + esc(r.value) + '</dd></div>';
+        }).join('') + '</dl>'
+      : '<p class="conf-note">Sem receita para este item.</p>') +
+    '</div>' +
+    '<div class="hud-panel panel-pad">' +
+    '<h3 class="hud-label">CONTROLE</h3>' +
+    '<p class="controller-title" style="color:' +
+      (a.controller.level === 'total' ? 'var(--good)'
+        : a.controller.level === 'parcial' ? 'var(--warn)'
+        : a.controller.level === 'nenhum' ? 'var(--bad)' : 'var(--dim)') + '">' +
+      esc(a.controller.title) + '</p>' +
+    '<p class="controller-advice">' + esc(a.controller.advice) + '</p>' +
+    '<p class="source-note">Fonte: ' +
+      (a.sourceUrl
+        ? '<a href="' + esc(a.sourceUrl) + '" target="_blank" rel="noopener">' +
+          esc(a.sourceName || a.sourceUrl) + '</a>'
+        : esc(a.sourceName || 'catálogo calibrado')) +
+      (a.catalog ? ' · catálogo congelado em ' + CATALOG_DATE + '.' : '.') +
+      ' FPS em faixas, resolução nativa, sem upscaling.</p>' +
+    '</div></div></section>';
+
+  el.innerHTML = html;
+  el.style.display = 'block';
+  Array.prototype.forEach.call(el.querySelectorAll('[data-preset]'), function(btn){
+    btn.addEventListener('click', function(){
+      contexts[btn.getAttribute('data-ctx')].preset = btn.getAttribute('data-preset');
+      renderReport(btn.getAttribute('data-ctx'));
+    });
+  });
+  Array.prototype.forEach.call(el.querySelectorAll('[data-close-report]'), function(btn){
+    btn.addEventListener('click', function(){
+      var c = contexts[btn.getAttribute('data-close-report')];
+      c.analysis = null;
+      renderReport(btn.getAttribute('data-close-report'));
+    });
+  });
+  if (ctx._scrolledFor !== a){
+    ctx._scrolledFor = a;
+    el.scrollIntoView({ behavior:'smooth', block:'start' });
+  }
+}
+
+
+/* ---------- Meu PC / PC simulado: painel + editor ---------- */
+function groupOptions(options){
+  var groups = [];
+  options.forEach(function(opt){
+    var existing = null;
+    groups.forEach(function(g){ if (g.group === opt.group) existing = g; });
+    if (existing) existing.items.push(opt);
+    else groups.push({ group:opt.group, items:[opt] });
+  });
+  return groups;
+}
+function optionsHtml(options, selected){
+  return groupOptions(options).map(function(g){
+    return '<optgroup label="' + esc(g.group) + '">' + g.items.map(function(o){
+      return '<option value="' + esc(o.name) + '"' +
+        (o.name === selected ? ' selected' : '') + '>' + esc(o.name) + '</option>';
+    }).join('') + '</optgroup>';
+  }).join('');
+}
+function withCurrent(options, name, extra){
+  if (options.some(function(o){ return o.name === name; })) return options;
+  var item = { name:name, group:'Atual' };
+  if (extra) item.vramGb = extra;
+  return [item].concat(options);
+}
+function specGridHtml(p){
+  var specs = [['GPU', p.gpu], ['VRAM', p.vramGb + ' GB'], ['CPU', p.cpu],
+               ['RAM', p.ramGb + ' GB'], ['CONTROLE', p.controller]];
+  return '<div class="spec-grid">' + specs.map(function(s){
+    return '<div class="spec"><p class="k">' + s[0] + '</p>' +
+      '<p class="v">' + esc(s[1]) + '</p></div>';
+  }).join('') + '</div>';
+}
+function editorHtml(prefix, p, kind){
+  return '<form class="editor" id="' + prefix + 'Editor">' +
+    '<div class="editor-grid">' +
+    '<label><span class="hud-label">PLACA DE VÍDEO (' + GPU_OPTIONS.length + ' opções)</span>' +
+      '<select id="' + prefix + 'Gpu" class="hud-select" aria-label="Placa de vídeo">' +
+      optionsHtml(withCurrent(GPU_OPTIONS, p.gpu, p.vramGb), p.gpu) + '</select></label>' +
+    '<label><span class="hud-label">VRAM (GB)</span>' +
+      '<input id="' + prefix + 'Vram" class="hud-input" type="number" inputmode="decimal" ' +
+      'min="1" max="64" step="1" value="' + p.vramGb + '" aria-label="VRAM em GB"></label>' +
+    '<label><span class="hud-label">PROCESSADOR (' + CPU_OPTIONS.length + ' opções)</span>' +
+      '<select id="' + prefix + 'Cpu" class="hud-select" aria-label="Processador">' +
+      optionsHtml(withCurrent(CPU_OPTIONS, p.cpu), p.cpu) + '</select></label>' +
+    '<label><span class="hud-label">RAM (GB)</span>' +
+      '<input id="' + prefix + 'Ram" class="hud-input" type="number" inputmode="numeric" ' +
+      'min="2" max="256" step="1" value="' + p.ramGb + '" aria-label="RAM em GB"></label>' +
+    '<label><span class="hud-label">CONTROLE</span>' +
+      '<select id="' + prefix + 'Controller" class="hud-select" aria-label="Controle">' +
+      ['PlayStation', 'Xbox', 'Teclado e mouse'].map(function(c){
+        return '<option value="' + c + '"' + (c === p.controller ? ' selected' : '') + '>' + c + '</option>';
+      }).join('') + '</select></label>' +
+    '</div>' +
+    '<p class="local-error" id="' + prefix + 'Error" role="alert"></p>' +
+    '<p class="hint">' + (kind === 'sim'
+      ? 'A VRAM preenche sozinha ao trocar a placa. Nada aqui é salvo: é só simulação.'
+      : 'A VRAM preenche sozinha ao trocar a placa (dá para ajustar na mão). As specs ficam salvas só neste aparelho.') +
+    '</p>' +
+    '<div class="shortcut-row">' +
+    '<button type="submit" class="btn-accent">' + (kind === 'sim' ? 'Aplicar simulação' : 'Salvar meu PC') + '</button>' +
+    (kind === 'sim'
+      ? '<button type="button" class="btn-outline" id="' + prefix + 'CopyReal">Copiar meu PC real</button>'
+      : '<button type="button" class="btn-outline" id="' + prefix + 'Reset">Voltar ao padrão</button>') +
+    '</div></form>';
+}
+function renderPcPanel(containerId, prefix, kind){
+  var p = kind === 'sim' ? simPc : pc;
+  var title = kind === 'sim' ? 'PC SIMULADO // HIPÓTESE'
+    : prefix === 'roda' ? 'SEU PC // BASE DO CATÁLOGO' : 'MEU PC // UNIDADE ANALISADA';
+  $(containerId).innerHTML =
+    '<section class="hud-panel panel-pad mt-6" aria-label="' + title + '">' +
+    '<div class="flex-between"><h2 class="hud-label">' + title + '</h2>' +
+    '<button type="button" class="btn-outline" id="' + prefix + 'EditBtn" aria-expanded="false">' +
+      (kind === 'sim' ? 'Editar simulação' : 'Editar / upgrade') + '</button></div>' +
+    '<p class="spec-line">' + esc(pcSummary(p)) + '</p>' +
+    specGridHtml(p) +
+    (kind === 'sim'
+      ? '<div class="shortcut-row"><span class="hud-label">ATALHOS DE UPGRADE:</span>' +
+        '<button type="button" class="btn-outline" data-shortcut="RTX 3070|8">RTX 3070 · 8GB</button>' +
+        '<button type="button" class="btn-outline" data-shortcut="RX 6750 XT|12">RX 6750 XT · 12GB</button></div>'
+      : '') +
+    editorHtml(prefix, p, kind) +
+    '</section>';
+  bindPcPanel(prefix, kind);
+}
+function bindPcPanel(prefix, kind){
+  var editor = $(prefix + 'Editor');
+  $(prefix + 'EditBtn').addEventListener('click', function(){
+    var open = editor.style.display !== 'block';
+    editor.style.display = open ? 'block' : 'none';
+    this.setAttribute('aria-expanded', open ? 'true' : 'false');
+  });
+  $(prefix + 'Gpu').addEventListener('change', function(){
+    var name = this.value;
+    for (var i = 0; i < GPU_OPTIONS.length; i++)
+      if (GPU_OPTIONS[i].name === name){ $(prefix + 'Vram').value = GPU_OPTIONS[i].vramGb; break; }
+  });
+  editor.addEventListener('submit', function(e){
+    e.preventDefault();
+    var v = Number($(prefix + 'Vram').value), r = Number($(prefix + 'Ram').value);
+    var err = $(prefix + 'Error');
+    function fail(msg){ err.textContent = msg; err.style.display = 'block'; }
+    if (!(v >= 1 && v <= 64)) return fail('VRAM precisa estar entre 1 e 64 GB.');
+    if (!(r >= 2 && r <= 256)) return fail('RAM precisa estar entre 2 e 256 GB.');
+    err.style.display = 'none';
+    var next = { gpu:$(prefix + 'Gpu').value, vramGb:v, cpu:$(prefix + 'Cpu').value,
+                 ramGb:Math.round(r), controller:$(prefix + 'Controller').value };
+    applyPc(kind, next);
+  });
+  var reset = $(prefix + 'Reset');
+  if (reset) reset.addEventListener('click', function(){
+    applyPc('real', Object.assign({}, DEFAULT_PC));
+  });
+  var copy = $(prefix + 'CopyReal');
+  if (copy) copy.addEventListener('click', function(){
+    applyPc('sim', Object.assign({}, pc));
+  });
+  Array.prototype.forEach.call(
+    document.querySelectorAll('#simPcPanel [data-shortcut]'), function(btn){
+      if (btn.getAttribute('data-bound')) return;
+      btn.setAttribute('data-bound', '1');
+      btn.addEventListener('click', function(){
+        var parts = btn.getAttribute('data-shortcut').split('|');
+        var next = Object.assign({}, simPc);
+        next.gpu = parts[0]; next.vramGb = Number(parts[1]);
+        applyPc('sim', next);
+      });
+    });
+}
+function applyPc(kind, next){
+  if (kind === 'sim'){
+    simPc = next;
+    contexts.sim.analysis = null; contexts.simList.analysis = null;
+    renderPcPanel('simPcPanel', 'sim', 'sim');
+    renderReport('sim'); renderReport('simList');
+    updateList('sim');
+  } else {
+    pc = next;
+    saveJSON('rodaSpecs', pc);
+    renderPcPanel('laudoPcPanel', 'laudo', 'real');
+    renderPcPanel('rodaPcPanel', 'roda', 'real');
+    updateList('roda');
+  }
+}
+
+/* ---------- busca Steam com sugestões (+ catálogo local) ---------- */
+function mountSearch(boxId, ctxName, label){
+  var box = $(boxId);
+  box.innerHTML =
+    '<label class="hud-label" for="' + boxId + 'Input">' + label + '</label>' +
+    '<input id="' + boxId + 'Input" class="hud-input search-input" type="search" ' +
+    'autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" ' +
+    'placeholder="Ex.: Elden Ring, GTA V, Baldur\'s Gate 3…">' +
+    '<div class="suggestions hud-panel" id="' + boxId + 'Sug"></div>';
+  var input = $(boxId + 'Input'), sug = $(boxId + 'Sug');
+  var timer = null, seq = 0;
+  function closeHtml(){
+    return '<button type="button" class="sug-close" data-close="1">Fechar sugestões</button>';
+  }
+  function bindRows(){
+    Array.prototype.forEach.call(sug.querySelectorAll('[data-appid]'), function(btn){
+      btn.addEventListener('click', function(){
+        sug.style.display = 'none';
+        input.value = '';
+        analyzeGame(ctxName, Number(btn.getAttribute('data-appid')),
+                    btn.getAttribute('data-name'));
+      });
+    });
+    var close = sug.querySelector('[data-close]');
+    if (close) close.addEventListener('click', function(){ sug.style.display = 'none'; });
+  }
+  function rowHtml(appid, name, cover, meta){
+    return '<li><button type="button" class="sug-row" data-appid="' + appid +
+      '" data-name="' + esc(name) + '" aria-label="Analisar ' + esc(name) + '">' +
+      (cover ? '<img src="' + esc(cover) + '" alt="" loading="lazy">'
+             : '<span class="sug-nocover">SEM CAPA</span>') +
+      '<span class="sug-main"><span class="sug-name">' + esc(name) + '</span>' +
+      '<span class="sug-meta">' + esc(meta) + '</span></span>' +
+      '<span class="sug-arrow" aria-hidden="true">▸</span></button></li>';
+  }
+  input.addEventListener('input', function(){
+    var term = input.value.trim();
+    clearTimeout(timer);
+    if (term.length < 2){ sug.style.display = 'none'; return; }
+    timer = setTimeout(function(){
+      var mySeq = ++seq;
+      sug.innerHTML = '<p class="sug-msg">BUSCANDO NA STEAM<span class="blink">_</span></p>';
+      sug.style.display = 'block';
+      var local = CATALOG.filter(function(g){
+        return normalize(g.name).indexOf(normalize(term)) !== -1;
+      }).slice(0, 4);
+      var url = 'https://store.steampowered.com/api/storesearch/?term=' +
+        encodeURIComponent(term) + '&l=brazilian&cc=BR';
+      fetchSteam(url).then(function(data){
+        if (mySeq !== seq) return;
+        var items = ((data && data.items) || []).slice(0, 8);
+        var seen = {};
+        var rows = local.map(function(g){
+          seen[g.appid] = true;
+          return rowHtml(g.appid, g.name, g.coverUrl,
+            'CATÁLOGO CALIBRADO' + (g.metascore ? ' // METASCORE ' + g.metascore : ''));
+        });
+        items.forEach(function(it){
+          if (seen[it.id]) return;
+          var meta = [
+            it.metascore ? 'METASCORE ' + it.metascore : null,
+            it.controller_support === 'full' ? 'CONTROLE TOTAL'
+              : it.controller_support === 'partial' ? 'CONTROLE PARCIAL' : null,
+            it.price ? formatPrice(it.price.final, it.price.currency) : null
+          ].filter(Boolean).join(' // ') || 'STEAM';
+          rows.push(rowHtml(it.id, it.name, it.tiny_image, meta));
+        });
+        sug.innerHTML = rows.length
+          ? '<ul>' + rows.slice(0, 8).join('') + '</ul>' + closeHtml()
+          : '<p class="sug-msg dim">Nenhum jogo encontrado com esse nome na Steam.</p>' + closeHtml();
+        bindRows();
+      }).catch(function(){
+        if (mySeq !== seq) return;
+        sug.innerHTML = local.length
+          ? '<ul>' + local.map(function(g){
+              return rowHtml(g.appid, g.name, g.coverUrl, 'CATÁLOGO CALIBRADO (offline)');
+            }).join('') + '</ul>' + closeHtml()
+          : '<p class="sug-msg err">A busca falhou. Verifique a conexão e tente de novo.</p>' + closeHtml();
+        bindRows();
+      });
+    }, 350);
+  });
+  input.addEventListener('keydown', function(e){
+    if (e.key === 'Escape') sug.style.display = 'none';
+  });
+}
+
+/* ---------- histórico ---------- */
+function renderHistory(){
+  var hist = historyEntries();
+  $('clearHistoryBtn').style.display = hist.length ? '' : 'none';
+  $('confirmClear').style.display = 'none';
+  var area = $('historyArea');
+  if (!hist.length){
+    area.innerHTML = '<div class="hud-panel empty-history">' +
+      '<p class="t">Nenhum jogo escaneado ainda.</p>' +
+      '<p class="s">Busque um jogo acima — o laudo fica salvo aqui sozinho, com o PC da consulta.</p></div>';
+    return;
+  }
+  area.innerHTML = '<div class="history-grid">' + hist.map(function(entry, i){
+    var v = entryView(entry);
+    var color = VERDICT_COLOR[v.verdict] || 'var(--accent)';
+    var date = v.analyzedAt
+      ? new Date(v.analyzedAt).toLocaleDateString('pt-BR',
+          { day:'2-digit', month:'2-digit', year:'numeric' })
+      : '—';
+    return '<article class="hud-panel hist-card">' +
+      '<button type="button" class="hist-open" data-open="' + i +
+        '" aria-label="Reabrir laudo de ' + esc(v.name) + '">' +
+      '<span class="hist-cover">' +
+        (v.coverUrl
+          ? '<img src="' + esc(v.coverUrl) + '" alt="Capa de ' + esc(v.name) + '" loading="lazy">'
+          : '<span class="hist-nocover">SEM CAPA</span>') +
+        '<span class="hist-verdict" style="color:' + color + ';border-color:' + color + '">' +
+          esc(v.verdict) + '</span>' +
+        (v.score != null ? '<span class="hist-score">' + Math.round(v.score) + '/100</span>' : '') +
+      '</span>' +
+      '<span class="hist-name">' + esc(v.name) + '</span>' +
+      '<span class="hist-date">' + esc(v.label || 'PC real') + ' · CONSULTADO EM ' + esc(date) + '</span>' +
+      (v.pc ? '<span class="hist-specs">PC da consulta: ' + esc(pcSummary(v.pc)) + '</span>' : '') +
+      '</button>' +
+      '<div class="hist-remove"><button type="button" class="link-btn" data-remove="' + i +
+        '" aria-label="Remover ' + esc(v.name) + ' do histórico">Remover</button></div>' +
+      '</article>';
+  }).join('') + '</div>';
+  Array.prototype.forEach.call(area.querySelectorAll('[data-open]'), function(btn){
+    btn.addEventListener('click', function(){
+      var entry = historyEntries()[Number(btn.getAttribute('data-open'))];
+      if (!entry) return;
+      var v = entryView(entry);
+      analyzeGame('laudo', v.appid, v.name);
+    });
+  });
+  Array.prototype.forEach.call(area.querySelectorAll('[data-remove]'), function(btn){
+    btn.addEventListener('click', function(){
+      var hist2 = historyEntries();
+      hist2.splice(Number(btn.getAttribute('data-remove')), 1);
+      saveJSON('rodaHistory', hist2);
+      renderHistory();
+    });
+  });
+}
+
+/* ---------- listas: Roda bem / Simulação (mesmo padrão) ---------- */
+var FILTER_DIMS = [
+  { key:'genre', label:'Gênero' },
+  { key:'franchise', label:'Franquia' },
+  { key:'studio', label:'Estúdio' },
+  { key:'publisher', label:'Publisher' }
+];
+var SORTS = [
+  { key:'metascore-desc', label:'Nota maior' },
+  { key:'metascore-asc', label:'Nota menor' },
+  { key:'fps-desc', label:'FPS médio' },
+  { key:'year-desc', label:'Mais novos' },
+  { key:'year-asc', label:'Mais antigos' },
+  { key:'name-asc', label:'Nome A-Z' }
+];
+function newListState(){
+  return { sub:'catalog',
+           filters:{ genre:null, franchise:null, studio:null, publisher:null },
+           search:'', sort:'metascore-desc', shown:12, panel:null, panelSearch:'' };
+}
+var listState = { roda:newListState(), sim:newListState() };
+function listPc(kind){ return kind === 'sim' ? simPc : pc; }
+function gameMatchesDim(game, dim, value){
+  if (!value) return true;
+  if (dim === 'genre') return (game.genres || []).indexOf(value) !== -1;
+  return game[dim] === value;
+}
+function baseGames(kind, sub){
+  var p = listPc(kind);
+  return CATALOG.filter(function(g){
+    if (sub === 'heavy') return g.heavy;
+    var scaled = scaledAnchor(g, p);
+    return catalogWellFor(g, p.gpu, scaled.mediumVerdict);
+  }).map(function(g){
+    return { game:g, scaled:scaledAnchor(g, p) };
+  });
+}
+function filteredGames(kind){
+  var st = listState[kind];
+  var items = baseGames(kind, st.sub).filter(function(it){
+    for (var i = 0; i < FILTER_DIMS.length; i++){
+      var dim = FILTER_DIMS[i].key;
+      if (!gameMatchesDim(it.game, dim, st.filters[dim])) return false;
+    }
+    if (st.search &&
+        normalize(it.game.name).indexOf(normalize(st.search)) === -1) return false;
+    return true;
+  });
+  function meta(it){ return it.game.metascore == null ? -1 : it.game.metascore; }
+  function fpsMid(it){
+    return (it.scaled.fps1080MediumLow + it.scaled.fps1080MediumHigh) / 2;
+  }
+  items.sort(function(x, y){
+    switch (st.sort){
+      case 'metascore-asc':
+        return (meta(x) === -1 ? 999 : meta(x)) - (meta(y) === -1 ? 999 : meta(y)) ||
+               x.game.name.localeCompare(y.game.name, 'pt-BR');
+      case 'fps-desc': return fpsMid(y) - fpsMid(x);
+      case 'year-desc': return y.game.releaseYear - x.game.releaseYear;
+      case 'year-asc': return x.game.releaseYear - y.game.releaseYear;
+      case 'name-asc': return x.game.name.localeCompare(y.game.name, 'pt-BR');
+      default: return meta(y) - meta(x) ||
+               x.game.name.localeCompare(y.game.name, 'pt-BR');
+    }
+  });
+  return items;
+}
+function mountList(kind, containerId){
+  $(containerId).innerHTML =
+    '<div class="inline-report report" id="' + kind + 'InlineReport" style="display:none"></div>' +
+    '<div class="subtabs" role="tablist" aria-label="Listas do catálogo">' +
+    '<button type="button" class="subtab-btn" data-sub="heavy">Pesados recentes</button>' +
+    '<button type="button" class="subtab-btn" data-sub="catalog">Catálogo e filtros</button>' +
+    '</div>' +
+    '<div class="active-filter" id="' + kind + 'ActiveFilter"></div>' +
+    '<div class="list-tools">' +
+    '<input class="hud-input" id="' + kind + 'ListSearch" type="search" autocomplete="off" ' +
+      'placeholder="Buscar nesta lista…" aria-label="Buscar nesta lista">' +
+    '<select class="hud-select" id="' + kind + 'ListSort" aria-label="Ordenação">' +
+      SORTS.map(function(s){
+        return '<option value="' + s.key + '">' + s.label + '</option>';
+      }).join('') + '</select>' +
+    '</div>' +
+    '<div class="filter-grid" id="' + kind + 'FilterGrid"></div>' +
+    '<div class="filter-panel hud-panel" id="' + kind + 'FilterPanel"></div>' +
+    '<div id="' + kind + 'ListResults"></div>';
+  var st = listState[kind];
+  Array.prototype.forEach.call(
+    document.querySelectorAll('#' + containerId + ' [data-sub]'), function(btn){
+      btn.addEventListener('click', function(){
+        st.sub = btn.getAttribute('data-sub');
+        st.shown = 12; st.panel = null;
+        updateList(kind);
+      });
+    });
+  $(kind + 'ListSearch').addEventListener('input', function(){
+    st.search = this.value.trim();
+    st.shown = 12;
+    updateListResults(kind);
+  });
+  $(kind + 'ListSort').addEventListener('change', function(){
+    st.sort = this.value;
+    st.shown = 12;
+    updateListResults(kind);
+  });
+  updateList(kind);
+}
+function activeFilterSummary(st){
+  return FILTER_DIMS.filter(function(d){ return st.filters[d.key]; })
+    .map(function(d){ return d.label + ': ' + st.filters[d.key]; }).join(' · ');
+}
+function updateList(kind){
+  var st = listState[kind];
+  var container = kind === 'sim' ? 'simList' : 'rodaList';
+  Array.prototype.forEach.call(
+    document.querySelectorAll('#' + container + ' [data-sub]'), function(btn){
+      btn.classList.toggle('active', btn.getAttribute('data-sub') === st.sub);
+    });
+  // selo de filtro ativo nos Pesados
+  var seal = $(kind + 'ActiveFilter');
+  var summary = activeFilterSummary(st);
+  if (st.sub === 'heavy' && summary){
+    seal.className = 'active-filter show';
+    seal.innerHTML = '<p>Filtro ativo: ' + esc(summary) + '</p>' +
+      '<div class="row"><button type="button" class="btn-outline" data-seal="view">Ver filtro</button>' +
+      '<button type="button" class="btn-outline" data-seal="clear">Limpar</button></div>';
+    seal.querySelector('[data-seal="view"]').addEventListener('click', function(){
+      st.sub = 'catalog';
+      var first = FILTER_DIMS.filter(function(d){ return st.filters[d.key]; })[0];
+      st.panel = first ? first.key : null;
+      st.shown = 12;
+      updateList(kind);
+    });
+    seal.querySelector('[data-seal="clear"]').addEventListener('click', function(){
+      FILTER_DIMS.forEach(function(d){ st.filters[d.key] = null; });
+      st.shown = 12;
+      updateList(kind);
+    });
+  } else {
+    seal.className = 'active-filter';
+    seal.innerHTML = '';
+  }
+  // botões largos de filtro
+  $(kind + 'FilterGrid').innerHTML = FILTER_DIMS.map(function(d){
+    var v = st.filters[d.key];
+    return '<button type="button" class="filter-btn' + (v ? ' has-value' : '') +
+      '" data-filter="' + d.key + '" aria-expanded="' + (st.panel === d.key) + '">' +
+      '<span class="fk">' + d.label + '</span>' +
+      '<span class="fv">' + esc(v || 'Todos') + '</span></button>';
+  }).join('');
+  Array.prototype.forEach.call(
+    document.querySelectorAll('#' + kind + 'FilterGrid [data-filter]'), function(btn){
+      btn.addEventListener('click', function(){
+        var dim = btn.getAttribute('data-filter');
+        st.panel = st.panel === dim ? null : dim;
+        st.panelSearch = '';
+        updateList(kind);
+      });
+    });
+  renderFilterPanel(kind);
+  updateListResults(kind);
+}
+function renderFilterPanel(kind){
+  var st = listState[kind];
+  var panel = $(kind + 'FilterPanel');
+  if (!st.panel){ panel.className = 'filter-panel hud-panel'; panel.innerHTML = ''; return; }
+  var dim = st.panel;
+  var dimLabel = FILTER_DIMS.filter(function(d){ return d.key === dim; })[0].label;
+  panel.className = 'filter-panel hud-panel open';
+  panel.innerHTML =
+    '<div class="flex-between"><h3 class="hud-label">FILTRAR POR ' +
+      esc(dimLabel.toUpperCase()) + '</h3>' +
+    '<button type="button" class="btn-outline" data-panel="close">Fechar</button></div>' +
+    '<div class="fp-tools" style="margin-top:10px">' +
+    '<input class="hud-input" id="' + kind + 'PanelSearch" type="search" autocomplete="off" ' +
+      'placeholder="Buscar ' + esc(dimLabel.toLowerCase()) + '…" aria-label="Buscar no filtro" ' +
+      'value="' + esc(st.panelSearch) + '">' +
+    '<button type="button" class="btn-outline" data-panel="clear">Limpar</button></div>' +
+    '<div class="filter-options" id="' + kind + 'PanelOptions"></div>';
+  panel.querySelector('[data-panel="close"]').addEventListener('click', function(){
+    st.panel = null; updateList(kind);
+  });
+  panel.querySelector('[data-panel="clear"]').addEventListener('click', function(){
+    st.filters[dim] = null; st.shown = 12; updateList(kind);
+  });
+  $(kind + 'PanelSearch').addEventListener('input', function(){
+    st.panelSearch = this.value.trim();
+    renderPanelOptions(kind);
+  });
+  renderPanelOptions(kind);
+}
+function renderPanelOptions(kind){
+  var st = listState[kind];
+  var dim = st.panel;
+  if (!dim) return;
+  // contagens na lista base, respeitando os outros filtros
+  var base = baseGames(kind, st.sub).filter(function(it){
+    return FILTER_DIMS.every(function(d){
+      return d.key === dim || gameMatchesDim(it.game, d.key, st.filters[d.key]);
+    });
+  });
+  var counts = {};
+  base.forEach(function(it){
+    var values = dim === 'genre' ? (it.game.genres || []) : [it.game[dim]];
+    values.forEach(function(v){ if (v) counts[v] = (counts[v] || 0) + 1; });
+  });
+  var options = Object.keys(counts).sort(function(a, b){
+    return a.localeCompare(b, 'pt-BR');
+  }).filter(function(v){
+    return !st.panelSearch ||
+      normalize(v).indexOf(normalize(st.panelSearch)) !== -1;
+  });
+  var html = '<button type="button" class="filter-opt' +
+    (!st.filters[dim] ? ' selected' : '') + '" data-opt="">' +
+    '<span class="on">Todos</span><span class="oc">' + base.length + ' jogos</span></button>' +
+    options.map(function(v){
+      return '<button type="button" class="filter-opt' +
+        (st.filters[dim] === v ? ' selected' : '') + '" data-opt="' + esc(v) + '">' +
+        '<span class="on">' + esc(v) + '</span>' +
+        '<span class="oc">' + counts[v] + (counts[v] === 1 ? ' jogo' : ' jogos') + '</span></button>';
+    }).join('');
+  var box = $(kind + 'PanelOptions');
+  box.innerHTML = html;
+  Array.prototype.forEach.call(box.querySelectorAll('[data-opt]'), function(btn){
+    btn.addEventListener('click', function(){
+      var v = btn.getAttribute('data-opt');
+      st.filters[dim] = v || null;
+      st.shown = 12;
+      updateList(kind);
+    });
+  });
+}
+function cardHtml(kind, it, complete){
+  var g = it.game, s = it.scaled;
+  var color = VERDICT_COLOR[s.mediumVerdict] || 'var(--accent)';
+  var meta = [g.genre, g.franchise,
+              g.metascore ? 'Metascore ' + g.metascore : null]
+    .filter(Boolean).join(' // ');
+  var html = '<button type="button" class="hud-panel game-card" data-game="' + g.appid +
+    '" aria-label="Abrir laudo de ' + esc(g.name) + '">' +
+    '<span class="gc-cover"><img src="' + esc(g.coverUrl) + '" alt="Capa de ' +
+      esc(g.name) + '" loading="lazy">' +
+    '<span class="gc-verdict" style="color:' + color + ';border-color:' + color + '">' +
+      esc(s.mediumVerdict) + '</span>' +
+    '<span class="gc-score">' + Math.round(s.score) + '/100</span></span>' +
+    '<span class="gc-body">' +
+    '<span class="gc-name">' + esc(g.name) + '</span>' +
+    '<span class="gc-meta">' + esc(meta) + '</span>' +
+    '<span class="gc-fps">' + fpsRangeText({ low:s.fps1080MediumLow, high:s.fps1080MediumHigh }) +
+      ' <small>FPS em 1080p médio</small></span>';
+  if (complete){
+    html += '<span class="gc-meta">' + g.releaseYear + ' · preset sugerido: ' +
+      esc(s.preset || '—') + ' · ' + esc(g.studio) + ' / ' + esc(g.publisher) + '</span>' +
+      '<span class="gc-meta"><span class="seal seal-' + esc(s.evidence) + '">' +
+        esc(s.evidence) + '</span></span>';
+    if (s.vramWarning)
+      html += '<span class="gc-warn">⚠ ' + esc(s.vramWarning) + '</span>';
+    if (s.sourceName)
+      html += '<span class="gc-src">Fonte: ' + esc(s.sourceName) + '</span>';
+  }
+  html += '</span></button>';
+  return html;
+}
+function updateListResults(kind){
+  var st = listState[kind];
+  var items = filteredGames(kind);
+  var shownItems = items.slice(0, st.shown);
+  var box = $(kind + 'ListResults');
+  var complete = st.sub === 'heavy';
+  var head = '<p class="hud-label" style="margin-top:16px">' +
+    (complete ? 'PESADOS RECENTES // TODOS OS 50, COM VEREDITO'
+              : 'CATÁLOGO // RODA BEM/LISO EM 1080P MÉDIO+') + '</p>';
+  if (!items.length){
+    box.innerHTML = head + '<div class="hud-panel empty-list">' +
+      '<p class="t">Nenhum jogo com esses filtros.</p>' +
+      '<p class="s">Limpe um filtro ou troque a busca para ver mais jogos.</p></div>';
+    return;
+  }
+  box.innerHTML = head +
+    '<div class="game-grid">' + shownItems.map(function(it){
+      return cardHtml(kind, it, complete);
+    }).join('') + '</div>' +
+    '<div class="list-footer">' +
+    '<span class="list-counter">Mostrando ' + shownItems.length + ' de ' + items.length + ' jogos</span>' +
+    (items.length > st.shown
+      ? '<button type="button" class="btn-accent" data-page="more">Mostrar mais</button>' : '') +
+    (st.shown > 12
+      ? '<button type="button" class="btn-outline" data-page="less">Mostrar menos</button>' : '') +
+    '</div>';
+  Array.prototype.forEach.call(box.querySelectorAll('[data-game]'), function(btn){
+    btn.addEventListener('click', function(){
+      var appid = Number(btn.getAttribute('data-game'));
+      var game = CATALOG_BY_APPID[appid];
+      analyzeGame(kind === 'sim' ? 'simList' : 'roda', appid, game ? game.name : '');
+    });
+  });
+  var more = box.querySelector('[data-page="more"]');
+  if (more) more.addEventListener('click', function(){
+    st.shown += 12; updateListResults(kind);
+  });
+  var less = box.querySelector('[data-page="less"]');
+  if (less) less.addEventListener('click', function(){
+    st.shown = 12; updateListResults(kind);
+  });
+}
+
+/* ---------- atualizações (ponte nativa + fallback navegador) ---------- */
+var updateState = { status:'idle', tag:null, url:null, percent:null };
+function renderUpdateNotes(){
+  $('updateNotes').innerHTML =
+    '<h3>v2.0 — 17/12/2026</h3>' +
+    '<ul>' +
+    '<li>Catálogo congelado com <strong>105 jogos</strong> calibrados (âncoras GTX 1060 3GB, ' +
+      'RTX 3070 e RX 6750 XT) e os <strong>50 pesados recentes</strong> com veredito.</li>' +
+    '<li>Novas abas: <strong>Laudo</strong>, <strong>Roda bem</strong>, <strong>Simulação</strong> ' +
+      'e <strong>Atualizações</strong>.</li>' +
+    '<li>Critério do catálogo: rodar <strong>bem ou liso em 1080p no preset médio ou acima</strong>. ' +
+      'Os pesados mostram todos os 50, inclusive quem não roda.</li>' +
+    '<li>Filtros por gênero, franquia, estúdio e publisher, com busca e ordenação.</li>' +
+    '<li>Simulação de upgrade (atalhos RTX 3070 8GB e RX 6750 XT 12GB) sem salvar nada.</li>' +
+    '<li>Laudo com presets Mínimo–Ultra em 900p/1080p nativos e selo de evidência.</li>' +
+    '<li>Atualização automática pelo GitHub, instalando por cima sem perder histórico nem specs.</li>' +
+    '</ul>' +
+    '<h3>Como usar</h3>' +
+    '<p>Na aba <strong>Laudo</strong>, confira seu PC em “Meu PC” e busque o jogo. ' +
+    'Em <strong>Roda bem</strong>, navegue pelo catálogo já filtrado para a sua máquina. ' +
+    'Em <strong>Simulação</strong>, teste uma placa nova antes de comprar.</p>' +
+    '<h3>Como ler o laudo</h3>' +
+    '<ul>' +
+    '<li><strong>RODA LISO / BEM / NO SUFOCO / NEM TENTA</strong>: veredito no preset sugerido.</li>' +
+    '<li><strong>MEDIDO</strong>: benchmark direto da placa. <strong>CALIBRADO</strong>: ajustado ' +
+      'por benchmarks/fontes públicas. <strong>ESTIMADO</strong>: calculado dos requisitos oficiais.</li>' +
+    '<li>FPS é <strong>faixa</strong> em resolução nativa, sem upscaling — não é medição no seu PC.</li>' +
+    '<li>Score 0–100 resume GPU, VRAM, CPU e RAM contra o jogo.</li>' +
+    '</ul>' +
+    '<p class="dim" style="margin-top:18px">Versão atual: <strong>v' + APP_VERSION + '</strong> · ' +
+    'catálogo de ' + CATALOG_DATE + '.</p>' +
+    '<p class="dim" style="margin-top:6px;font-size:15px">Desenvolvido por Luke e Mirajane</p>';
+}
+function renderUpdateBox(){
+  var box = $('updateBox');
+  var s = updateState;
+  var msg, buttons = '';
+  if (s.status === 'checking') msg = 'Verificando atualizações…';
+  else if (s.status === 'latest') msg = 'Você já está na versão mais recente (v' + APP_VERSION + ').';
+  else if (s.status === 'none') msg = 'Nenhuma release publicada ainda no GitHub.';
+  else if (s.status === 'no_apk') msg = 'Há uma release nova, mas sem APK para baixar.';
+  else if (s.status === 'available')
+    msg = 'Nova versão disponível: ' + s.tag + ' (você está na v' + APP_VERSION + ').';
+  else if (s.status === 'progress')
+    msg = 'Baixando atualização… ' + (s.percent != null ? s.percent + '%' : '');
+  else if (s.status === 'installing') msg = 'Download pronto — abrindo o instalador do Android…';
+  else if (s.status === 'permission')
+    msg = 'O Android precisa da sua permissão para este app instalar atualizações.';
+  else if (s.status === 'error')
+    msg = 'Não consegui verificar/baixar agora. Confira a internet e tente de novo.';
+  else msg = 'Toque em “Buscar atualizações” para verificar no GitHub.';
+  if (s.status === 'available' || s.status === 'permission' || s.status === 'error')
+    buttons += '<button type="button" class="btn-accent" id="downloadUpdateBtn">' +
+      (s.status === 'permission' ? 'Baixar e instalar de novo' : 'Baixar e instalar') + '</button>';
+  if (s.status === 'permission')
+    buttons += '<button type="button" class="btn-outline" id="installSettingsBtn">' +
+      'Permitir instalação</button>';
+  buttons += '<button type="button" class="btn-outline" id="checkUpdateBtn"' +
+    (s.status === 'checking' || s.status === 'progress' ? ' disabled' : '') +
+    '>Buscar atualizações</button>';
+  box.innerHTML = '<p>' + esc(msg) + '</p><div class="row">' + buttons + '</div>';
+  var check = $('checkUpdateBtn');
+  if (check) check.addEventListener('click', function(){ checkUpdates(true); });
+  var dl = $('downloadUpdateBtn');
+  if (dl) dl.addEventListener('click', function(){ downloadUpdate(); });
+  var perm = $('installSettingsBtn');
+  if (perm) perm.addEventListener('click', function(){
+    if (window.Android && Android.openInstallSettings) Android.openInstallSettings();
+  });
+  // banner + ponto na aba quando há release nova
+  var banner = $('updateBanner');
+  if (s.status === 'available'){
+    $('updateDot').style.display = 'block';
+    banner.style.display = 'block';
+    banner.innerHTML = '<p>Nova versão do app disponível: ' + esc(s.tag) + '</p>' +
+      '<div class="row"><button type="button" class="btn-accent" id="bannerDownloadBtn">' +
+      'Baixar e instalar</button>' +
+      '<button type="button" class="btn-outline" id="bannerLaterBtn">Depois</button></div>';
+    $('bannerDownloadBtn').addEventListener('click', downloadUpdate);
+    $('bannerLaterBtn').addEventListener('click', function(){
+      banner.style.display = 'none';
+    });
+  } else {
+    $('updateDot').style.display = 'none';
+    if (s.status !== 'progress' && s.status !== 'installing')
+      banner.style.display = 'none';
+  }
+}
+window.__updateResult = function(payload){
+  try {
+    var data = JSON.parse(payload);
+    updateState.status = data.status || 'error';
+    if (data.tag) updateState.tag = data.tag;
+    if (data.url) updateState.url = data.url;
+    updateState.percent = data.percent != null ? data.percent : null;
+  } catch(e){
+    updateState.status = 'error';
+  }
+  renderUpdateBox();
+};
+function checkUpdates(manual){
+  updateState.status = 'checking';
+  renderUpdateBox();
+  if (window.Android && Android.checkUpdates){
+    try { Android.checkUpdates(); return; } catch(e){ /* cai p/ fallback */ }
+  }
+  // Fallback p/ teste em navegador (sem ponte nativa).
+  fetch('https://api.github.com/repos/lucasluankm/roda-no-meu-pc/releases/latest')
+    .then(function(r){
+      if (r.status === 404) return { status:'none' };
+      if (!r.ok) throw new Error('http');
+      return r.json();
+    }).then(function(data){
+      if (data.status){ window.__updateResult(JSON.stringify(data)); return; }
+      var tag = data.tag_name || '';
+      var clean = tag.replace(/^v/i, '');
+      function parts(v){ return v.split('.').map(function(x){ return parseInt(x, 10) || 0; }); }
+      var a = parts(clean), b = parts(APP_VERSION), newer = false;
+      for (var i = 0; i < Math.max(a.length, b.length); i++){
+        if ((a[i] || 0) !== (b[i] || 0)){ newer = (a[i] || 0) > (b[i] || 0); break; }
+      }
+      if (!newer){ window.__updateResult('{"status":"latest"}'); return; }
+      var asset = (data.assets || []).filter(function(x){
+        return /\.apk$/i.test(x.name || '');
+      })[0];
+      if (!asset){ window.__updateResult('{"status":"no_apk"}'); return; }
+      window.__updateResult(JSON.stringify(
+        { status:'available', tag:tag, url:asset.browser_download_url }));
+    }).catch(function(){
+      window.__updateResult('{"status":"error"}');
+    });
+}
+function downloadUpdate(){
+  if (!updateState.url) return;
+  if (window.Android && Android.downloadUpdate){
+    updateState.status = 'progress'; updateState.percent = 0;
+    renderUpdateBox();
+    try { Android.downloadUpdate(updateState.url); return; } catch(e){ /* fallback */ }
+  }
+  window.open(updateState.url, '_blank');
+}
+
+/* ---------- abas + init ---------- */
+function switchTab(tab){
+  Array.prototype.forEach.call(document.querySelectorAll('.nav-btn'), function(btn){
+    var active = btn.getAttribute('data-tab') === tab;
+    btn.classList.toggle('active', active);
+    if (active) btn.setAttribute('aria-current', 'page');
+    else btn.removeAttribute('aria-current');
+  });
+  Array.prototype.forEach.call(document.querySelectorAll('.tab-page'), function(page){
+    page.classList.toggle('active', page.id === 'tab-' + tab);
+  });
+  window.scrollTo({ top:0, behavior:'smooth' });
+}
+function init(){
+  $('rodaCatalogDate').textContent = CATALOG_DATE;
+  Array.prototype.forEach.call(document.querySelectorAll('.nav-btn'), function(btn){
+    btn.addEventListener('click', function(){ switchTab(btn.getAttribute('data-tab')); });
+  });
+  renderPcPanel('laudoPcPanel', 'laudo', 'real');
+  renderPcPanel('rodaPcPanel', 'roda', 'real');
+  renderPcPanel('simPcPanel', 'sim', 'sim');
+  mountSearch('laudoSearchBox', 'laudo', 'ESCANEAR JOGO //');
+  mountSearch('simSearchBox', 'sim', 'ESCANEAR NA SIMULAÇÃO //');
+  mountList('roda', 'rodaList');
+  mountList('sim', 'simList');
+  renderHistory();
+  renderUpdateNotes();
+  renderUpdateBox();
+  $('clearHistoryBtn').addEventListener('click', function(){
+    $('clearHistoryBtn').style.display = 'none';
+    $('confirmClear').style.display = 'inline-flex';
+  });
+  $('confirmClearYes').addEventListener('click', function(){
+    saveJSON('rodaHistory', []);
+    renderHistory();
+  });
+  $('confirmClearNo').addEventListener('click', function(){
+    $('confirmClear').style.display = 'none';
+    $('clearHistoryBtn').style.display = '';
+  });
+  // verificação silenciosa ao abrir: só avisa se houver release nova
+  setTimeout(function(){
+    if (window.Android && Android.checkUpdates){
+      try { Android.checkUpdates(); } catch(e){ /* silencioso */ }
+    }
+  }, 900);
+}
+document.addEventListener('DOMContentLoaded', init);
+
+</script>
+</body>
+</html>
