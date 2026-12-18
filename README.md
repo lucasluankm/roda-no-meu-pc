@@ -125,5 +125,8 @@ JDK 17 (Temurin), Android platform 34 e build-tools 34.0.0.
 Saída: `~/workspace/your_files/roda-no-meu-pc-apk/RodaNoMeuPC.apk`
 (assinado com a chave debug em `~/workspace/tools/debug.keystore` — fora do
 repositório; manter a mesma chave é o que permite atualizar por cima sem
-perder os dados). Versão atual: `versionCode 4`, `versionName 2.0`
-(no `AndroidManifest.xml` e no `build.sh` — manter os dois iguais).
+perder os dados). Versão atual: `versionCode 6`, `versionName 2.0.2`.
+Ao subir a versão, seguir o checklist no topo do `build.sh`
+(manifesto + build.sh + `APP_VERSION`/notas no `assets/index.html` + esta linha).
+A checagem de atualização lê o `versionName` instalado via `PackageManager`
+— não há constante de versão no Java (foi a causa do loop de aviso na v2.0.1).

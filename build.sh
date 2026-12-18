@@ -7,6 +7,15 @@
 #   - Android platform 34         -> ~/workspace/tools/android-sdk/platforms/android-34
 #   - Android build-tools 34.0.0  -> ~/workspace/tools/android-sdk/build-tools/34.0.0
 # Ajuste JAVA_HOME / ANDROID_SDK abaixo se os seus caminhos forem outros.
+# CHECKLIST DE BUMP DE VERSÃO (fazer TODOS, na mesma mudança):
+#   1. AndroidManifest.xml  -> android:versionCode (+1) e android:versionName
+#   2. build.sh             -> --version-code e --version-name (iguais ao manifesto)
+#   3. assets/index.html    -> APP_VERSION, rótulo "VERSÃO ATUAL", rodapé e
+#                              nova entrada nas notas da aba Atualizações
+#   4. README.md            -> linha "Versão atual"
+#   NÃO existe constante de versão no Java: a checagem de atualização lê o
+#   versionName instalado via PackageManager (MainActivity.currentVersion()).
+#   Constante manual foi a causa do loop de aviso na v2.0.1 — não recriar.
 set -euo pipefail
 
 cd "$(dirname "$0")"
@@ -32,7 +41,7 @@ echo "== aapt2 link (manifesto + assets) =="
   --manifest AndroidManifest.xml \
   -A assets \
   --min-sdk-version 24 --target-sdk-version 34 \
-  --version-code 5 --version-name 2.0.1 \
+  --version-code 6 --version-name 2.0.2 \
   -o build/unsigned.apk \
   build/compiled/res.zip
 
